@@ -359,10 +359,10 @@
   width: 100%;
   max-width: 100%;
 }
-.rf-reference .fc-details .ds-stage:is(.ex-AppShell, .ex-QueuePage) {
+.rf-reference .fc-details .ds-stage:is(.ex-AppShell, .ex-QueuePage, .ex-PortalHome, .ex-NavigationSettings) {
   padding: 0;
 }
-.rf-reference .fc-live > .g-page-viewport {
+.g-page-viewport {
   width: 100%;
   position: relative;
   overflow: clip;

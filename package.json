@@ -1,6 +1,6 @@
 {
   "name": "@douglas-agent/kijun",
-  "version": "3.5.0",
+  "version": "3.6.0",
   "type": "module",
   "scripts": {
     "tokens": "node scripts/tokens.mjs",
@@ -30,8 +30,9 @@
     "test:parity": "node scripts/test-surfaces.mjs",
     "check:example": "tsc -p examples/tsconfig.json && node scripts/check-style.mjs examples",
     "check:pages": "node scripts/check-page-components.mjs",
+    "lint": "oxlint -c starters/react/.oxlintrc.json src .storybook examples starters/react/src",
     "check:styles": "node scripts/check-style.mjs src .storybook/preview.css",
-    "verify": "npm run check:pages && npm run build && npm test && npm run check:example && npm run check:styles && node scripts/verify.mjs && npm run test:stories && npm run test:static && npm run test:contracts && npm run test:starter"
+    "verify": "npm run check:pages && npm run lint && npm run build && npm test && npm run check:example && npm run check:styles && node scripts/verify.mjs && npm run test:stories && npm run test:static && npm run test:contracts && npm run test:starter"
   },
   "devDependencies": {
     "@babel/parser": "7.29.21",
@@ -59,6 +60,7 @@
     "lucide-react": "1.95.0",
     "marked": "17.0.6",
     "oxc-parser": "0.159.0",
+    "oxlint": "1.99.0",
     "playwright": "1.66.1",
     "postcss": "8.5.35",
     "prettier": "3.10.3",

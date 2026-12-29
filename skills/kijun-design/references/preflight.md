@@ -8,20 +8,22 @@ Kijun 核对组件、令牌、布局和基本操作。示例数据仅帮助复�
 
 ### 先按外框和内容选择
 
-`kijun.json` 有 `pages` 时按路由查 `npx --no-install kijun preflight ui --page home --json`。先确认 entry、root、frame、content、capabilities、route 与验收配置路径。项目维护者审查声明变化。未登记时使用 `--frame app --content queue`。数据源相同的两个页面不一定使用同一种内容布局。
+`kijun.json` 有 `pages` 时按路由查 `npx --no-install kijun preflight ui --page home --json`。先确认 entry、root、frame、content、capabilities、route 与验收配置路径。项目维护者审查声明变化。未登记时按界面选择 `--frame` 和 `--content`。数据源相同的两个页面不一定使用同一种内容布局。
 
 | 选项 | 使用条件 | 实现 |
 | --- | --- | --- |
 | `app` | 有统一顶栏与导航 | 路由根使用一次 AppShell。account 默认开启，可声明 project、search、notifications、theme |
-| `hosted`、`standalone` | 宿主负责导航或页面独立 | 不重复挂载。需要局部账户入口时可用 AccountMenu |
-| `queue` | 在列表中连续处理 | 完整首页用 QueuePage。嵌入队列用 SplitView 和 queue.rows |
+| `embedded` | 整页通过 iframe 或微前端放进别的系统 | 给 AppShell 传 embedded，只显示正文。导航、顶栏和账户由外层提供。验收地址写成 `/?embedded=1#/reports` |
+| `hosted`、`standalone` | 放在宿主页面里的一块内容，或登录、分享这类独立页 | 不重复挂载。需要局部账户入口时可用 AccountMenu |
+| `queue` | 有一批对象要逐个处理 | 队列首页用 QueuePage。嵌入队列用 SplitView 和 queue.rows |
+| `portal` | 主要去往几个系统 | PageHeader 加每个系统一张 Card，从 `compose--portal-home` 起步 |
 | `records`、`queryTable` | 逐条看摘要或按列比较 | RecordBrowser 或 QueryTable，后者使用 remote 时不在本地重复分页 |
 | `detail`、`formPreview`、`review` | 查看、编辑预览、核对 | DetailLayout、FormPreviewLayout、ReviewLayout |
-| `custom` | 其他内容结构 | 保留应用外框和通用交互检查 |
+| `custom` | 概览和其他内容结构 | 保留应用外框和通用交互检查 |
 
 旧脚本的 `--layout standalone` 只约定独立外框。同版的页面登记或验收配置可进一步声明 `frame: 'standalone'` 和具体内容，预检会按该内容检查。明确传入 `--frame` 和 `--content` 时两者都要匹配。
 
-完整首页的 `examples` 列出示例命令。先看 `kijun-appshell--default` 的 `selected.storyExample`，再看展开和账户菜单故事。显式 frame 和 content 会启用公共定位，无需手写定位标记。若旧项目要求保留 shell 和 queue，直接复制计划的 `shell` 和 `queue.rows`，保留自己的 statuses 与项目场景。新旧声明必须指向相同场景。React JSX 中不要写入验收专用标识，不要依赖这些标识覆盖私有结构。
+返回的 `examples` 列出示例命令。队列首页先看 `kijun-appshell--default` 的 `selected.storyExample`，门户首页先看 `compose--portal-home`，再看展开和账户菜单故事。显式 frame 和 content 会启用公共定位，无需手写定位标记。若旧项目要求保留 shell 和 queue，直接复制计划的 `shell` 和 `queue.rows`，保留自己的 statuses 与项目场景。新旧声明必须指向相同场景。React JSX 中不要写入验收专用标识，不要依赖这些标识覆盖私有结构。
 
 ### 兼容已有命令
 
@@ -29,10 +31,12 @@ Kijun 核对组件、令牌、布局和基本操作。示例数据仅帮助复�
 | --- | --- | --- |
 | 普通内容、表单或详情 | `standalone` | 主题、可读性、标签、键盘、焦点、反馈 |
 | 嵌入式列表和详情 | `queue` | 增加列表选择、短标签、面板滚动，声明 `queue.rows` |
-| 带完整导航轨和顶栏的分栏首页 | `shell` | 增加导航几何、抽屉、菜单和断点。按返回的 `selectors` 逐项配置 |
+| 带完整导航轨和顶栏的队列首页 | `shell` | 增加导航几何、抽屉、菜单和断点。按返回的 `selectors` 逐项配置 |
+
+新页面改用外框和内容两个参数，门户首页和被嵌入的页面只有这种写法。
 
 ```sh
-npx --no-install kijun preflight ui --layout queue --json
+npx --no-install kijun preflight ui --frame app --content portal --json
 ```
 
 用 `references` 查同版故事。按当前界面选择适用检查。`mode: plan` 只是计划。验收场景由项目命名，无固定业务清单。
@@ -40,10 +44,10 @@ npx --no-install kijun preflight ui --layout queue --json
 ## 在构建前核对实现
 
 ```sh
-npx --no-install kijun preflight ui --layout queue --project --config kijun.browser.mjs --json
+npx --no-install kijun preflight ui --page home --project --json
 ```
 
-- 已登记入口用 `npx --no-install kijun preflight ui --page home --project --json`。未登记时可用 `npx --no-install kijun preflight ui --frame app --content queue --project --config kijun.browser.mjs --json`，并在该配置中声明同样的 frame 和 content。
+- 上面的命令用于已登记的入口。未登记时用 `npx --no-install kijun preflight ui --frame app --content portal --project --config kijun.browser.mjs --json`，并在该配置中声明同样的 frame 和 content。
 - `--project` 使用和 `kijun check` 相同的源码、版本和规则检查。无浏览器配置时可以单用。已登记时还会静态核对每个页面的配置。未登记项目用 `--config` 指定本地文件，单用此参数不检查源码。
 - `mode: static` 和 `executed: false` 表示未执行项目配置和浏览器。退出码 1 时按 `issues` 中的文件、行号、规则或字段定位。退出码 2 表示参数、路径、版本或动态配置等阻止了预检。动态模块不能静态确认时，使用本地常量和具名函数，保留原测试的意图。
 - `spacing` 会按同版公开 API 核对 Flex、Grid、Masonry、Space 的静态 `gap`。使用数字，例如 `gap={8}`。动态值和可能被后续展开覆盖的值仍要做类型检查和浏览器复核。

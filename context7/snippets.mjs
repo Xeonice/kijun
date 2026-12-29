@@ -16,7 +16,8 @@ const controls = {
   QueryTable: ['<QueryTable caption="项目清单" searchLabel="搜索项目" rows={[{id:"alpha"},{id:"beta"}]} columns={[{key:"id",label:"项目",cell:row=>row.id,sortable:true}]} rowKey={row=>row.id} />'],
   EvidenceBlock: ['<EvidenceBlock title="构建日志" text="检查完成" format="log" />'],
   AccountMenu: ['<AccountMenu name="林宁" role="管理员" />'],
-  AppShell: ['<AppShell workspace="示例团队" navigation={[{label:"项目",href:"#projects",icon:"Layers",current:true}]} account={{name:"林宁",role:"管理员"}}><h1>项目</h1></AppShell>'],
+  AppShell: ['<AppShell workspace="示例团队" currentHref="#releases" navigation={[{label:"概览",icon:"House",href:"#home"},{label:"交付",icon:"Box",children:[{label:"发布单",icon:"Inbox",href:"#releases"},{label:"制品",icon:"Layers",href:"#artifacts"}]}]} account={{name:"林宁",role:"管理员"}}><h1>发布单</h1></AppShell>'],
+  NavigationPreview: ['<NavigationPreview label="成员看到的导航" currentHref="#home" navigation={[{label:"概览",icon:"House",href:"#home"},{label:"交付",icon:"Box",children:[{label:"发布单",icon:"Inbox",href:"#releases"},{label:"制品",icon:"Layers",href:"#artifacts"}]}]} />'],
   IconButton: ['<IconButton label="搜索" onClick={act}><Icon name="Search" /></IconButton>', 'Icon'],
   Field: ['<Field label="名称" hint="输入便于辨认的名称" required />'],
   SelectField: [

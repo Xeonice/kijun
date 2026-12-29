@@ -1,5 +1,27 @@
 # Kijun 版本记录
 
+## 3.6.0 · 2026-12-30
+
+- `AppShell` 的导航支持分组。分组是小标题，点击只展开或收起，当前页所在的分组默认展开。分组里可以再分一层，它和页面同样高，图标的位置放箭头，默认展开，可以单独收起，里面的页面右移一格。收起导航后，图标下写着分组的短名，点击后在旁边列出页面。页面可以写待处理数量、外部链接和按权限隐藏。传入 `currentHref` 后自动标出当前页，详情页会标出所属的列表页。不分组的导航不用改，外观不变。见 `kijun-appshell--nested`。
+- `Menu` 支持同样的分组，新增只显示图标的 `collapsed`。横排时，分组在下方弹出。见 `kijun-menu--nested`、`kijun-menu--collapsed` 和 `kijun-menu--row`。
+- 新增 `NavigationPreview`，画出一份导航收起和展开时的样子，用在配置导航的页面。合计 96 个 React 组件。
+- `AppShell` 新增 `embedded`。页面嵌在别的系统里时只显示正文，导航、顶栏和账户由外层提供。用 iframe 承载别的系统时，外层传 `flush`，iframe 会铺满顶栏下方。两边的代码见[布局规范](docs/03-layout-and-dashboard-shell.md)末尾。见 `kijun-appshell--embedded` 和 `kijun-appshell--hosting`。
+- 首页先看用户进来要做什么，再从队列、门户和概览里选，不再一律推荐队列。图文规范新增[导航配置](https://kijun.douglasdong.com/bundle/preview/spec.html#/design/navigation-config)、[门户首页](https://kijun.douglasdong.com/bundle/preview/spec.html#/design/portal)和[没有导航的页面](https://kijun.douglasdong.com/bundle/preview/spec.html#/design/embedded)三章，并提供可复制的 `compose--portal-home` 与 `compose--navigation-settings`。
+- 预检和浏览器验收新增外框 `embedded` 与内容 `portal`。推荐的命令改用 `--frame` 和 `--content`，旧参数 `--layout` 继续可用。
+- [接入手册](docs/08-adoption-and-governance.md)新增「先出设计稿」。只要设计稿时也先安装组件包，用真实组件搭一个能打开的页面。
+- `Card` 新增 `icon`、`description` 和 `divided`。写了 `headingLevel` 的卡片，标题固定为 15px，不再使用浏览器默认的大字号和外边距，升级后会变小。
+- `Descriptions` 新增 `rows` 和 `strip` 两种排法。`RecordList` 的记录可以写 `href`，整行是一条链接。`Tree` 的节点可以带图标和状态，用 `controls` 配合右侧面板。从外部改变 `Tree` 的选中值时，会展开到它所在的位置。
+- 新增图标 `ArrowDown`、`Folder`、`KeyRound` 和 `Users`。
+- 修复 Safari 中 `Popconfirm` 的确认按钮。此前放在 `AppShell` 的页面里时，用鼠标点击只会关闭弹层，不执行操作。
+- 修复 `Layout` 和 `SplitView` 放进不拉伸子项的 `Flex` 后宽度变成 0。修复 `Layout` 的侧栏盖住圆角。下拉菜单的图标带外层元素时，不再占去半行宽度。
+- 换页后焦点移到标题时，不再显示浏览器的焦点框。收起导航后，顶栏的展开图标居中。`DetailLayout` 辅助列的二级标题改为 19px，与队列一致。高对比度模式用边框标出当前页。
+- `kijun--sandboxes` 的列表恢复内边距和选中底色，3.4.0 起误删。规范站的示例预览恢复完整样式，此前详情页等示例缺少内边距。
+- 组件源码、规范站和示例也打开 React Hooks 检查，与起步模板用同一份配置。
+- 类型变化。分组没有地址，所以导航数据里的 `href` 可能为空。直接读取它的代码，把类型写成 `Extract<AppShellProps['navigation'][number], { href: string }>`。
+- 项目规则更新了首页选型、导航、嵌入页面和设计稿的要求。升级时把 `examples/AGENTS.md` 的改动合并到项目的 `AGENTS.md`，否则 `kijun check` 会报规则不一致。
+
+- [查看相对于 3.5.0 的源码变更](https://github.com/Xeonice/kijun/compare/v3.5.0...v3.6.0)。同版安装包、示例和规范可从 GitHub Releases 下载。
+
 ## 3.5.0 · 2026-12-26
 
 - `kijun browser` 新增 `render-loop` 检查。页面没有操作却不停重渲染时会报出，动画、逐字输出和有终点的更新不受影响。原本就在空转的页面，升级后验收会开始失败。原因和修法见[实现手册](docs/10-agent-implementation.md)的「页面停不下来」。

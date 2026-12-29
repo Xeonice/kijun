@@ -11,6 +11,9 @@
 .fd-demo[data-example='kijun-splitview--filtered-approval'] {
   padding: var(--ah-space-4);
 }
+.fd-demo:has(> .g-page-viewport) {
+  padding: 0;
+}
 .fd-book .fd-stack {
   display: flex;
   flex-direction: column;

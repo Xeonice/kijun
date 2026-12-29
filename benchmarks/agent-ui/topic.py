@@ -10,6 +10,8 @@ from pathlib import Path
 import run
 from evidence import verify
 
+TOPICS = ("query", "review", "portal")
+
 
 def starter(source, path):
     if source.is_file():
@@ -25,6 +27,21 @@ def starter(source, path):
         for name in files:
             z.writestr(zipfile.ZipInfo(name), (seed / name).read_bytes())
     return path
+
+
+def scaffold(topic, p, plan, dest):
+    """Turn the fresh starter into the project of one topic."""
+    shutil.copyfile(plan / "service.ts", dest / "src/service.ts")
+    # An existing project also brings the pages it already has.
+    for name, path in run.files_under(topic / "seed"):
+        (dest / name).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(path, dest / name)
+    pkg = run.load(dest / "package.json")
+    single = pkg["scripts"]["preflight"].replace("--layout shell", "--layout standalone")
+    pkg["scripts"].update(p.get("scripts", {"preflight": single}))
+    run.dump(dest / "package.json", pkg)
+    index = dest / "index.html"
+    index.write_text(index.read_text().replace("部署记录", p["title"]))
 
 
 def prepare(lab, name, source, blocked):
@@ -59,14 +76,7 @@ def prepare(lab, name, source, blocked):
                     if key != "src/deployments.json":
                         assert digest == run.digest(source / "seed" / key), key
                 meta["recoveredFrom"] = run.load(source / "freeze.json")["seed"]
-            shutil.copyfile(plan / "service.ts", dest / "src/service.ts")
-            pkg = run.load(dest / "package.json")
-            pkg["scripts"]["preflight"] = pkg["scripts"]["preflight"].replace(
-                "--layout shell", "--layout standalone"
-            )
-            run.dump(dest / "package.json", pkg)
-            index = dest / "index.html"
-            index.write_text(index.read_text().replace("部署记录", p["title"]))
+            scaffold(topic, p, plan, dest)
             return meta
 
         try:
@@ -80,7 +90,7 @@ def prepare(lab, name, source, blocked):
 def validate(lab):
     frozen = lab / "plan"
     p = run.plan(frozen)
-    assert p["id"] in {"query-01", "review-01"}
+    assert p["id"] in {name + "-01" for name in TOPICS}
     for name in ["run.py", "topic.py", "measure-topic.mjs", "grade_topic.py"]:
         assert run.digest(frozen / name) == run.digest(run.HERE / name), name
     for name in ["service.ts", "deployments.json"]:
@@ -91,7 +101,7 @@ def validate(lab):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("lab", type=Path)
-    parser.add_argument("topic", choices=["query", "review"])
+    parser.add_argument("topic", choices=TOPICS)
     parser.add_argument("starter", type=Path, help="Starter zip or previously frozen seed directory's parent")
     parser.add_argument("--block", action="append", default=[], type=Path)
     args = parser.parse_args()

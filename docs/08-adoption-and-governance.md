@@ -61,12 +61,12 @@ npm run storybook
 3. 初始化只创建 `kijun.json` 并向 `AGENTS.md` 追加独立的 Kijun 规则段。不会更改业务入口、现有脚本、MCP 或远端仓库。重复运行不会追加第二份。已有不同的规则段时会停止写入，先由维护者比较内容。
 
 ```sh
-npm install --save-exact @douglas-agent/kijun@3.5.0
+npm install --save-exact @douglas-agent/kijun@3.6.0
 npx --no-install kijun init src --dry-run
 npx --no-install kijun init src
 ```
 
-提交依赖声明、锁文件、`AGENTS.md` 和 `kijun.json`。如需离线安装，可从静态 Storybook「快速开始」下载组件包，将第一条命令替换为 `npm install ./vendor/kijun-3.5.0.tgz`。这种方式下，CI 在执行 `npm ci` 前须能读取同一份安装包。可以将文件纳入版本库，也可以由 CI 从内部制品库取到相同路径。多应用仓库按应用目录分别执行，覆盖所有公共 UI 源码。共享目录位于父级时，在包含共享目录的工作区根声明依赖并统一检查。
+提交依赖声明、锁文件、`AGENTS.md` 和 `kijun.json`。如需离线安装，可从静态 Storybook「快速开始」下载组件包，将第一条命令替换为 `npm install ./vendor/kijun-3.6.0.tgz`。这种方式下，CI 在执行 `npm ci` 前须能读取同一份安装包。可以将文件纳入版本库，也可以由 CI 从内部制品库取到相同路径。多应用仓库按应用目录分别执行，覆盖所有公共 UI 源码。共享目录位于父级时，在包含共享目录的工作区根声明依赖并统一检查。
 
 入口一次性导入样式。下面的代码会将当前选择传给检查流程。会修改环境的动作须在核实权限和目标之后单独提交。
 
@@ -92,12 +92,60 @@ export function ReviewAction({ mode, onInspect }: {
 
 | 导入路径 | 内容 | 使用条件 |
 | --- | --- | --- |
-| `@douglas-agent/kijun` | 95 个组件、`statusText` 和类型声明 | 使用命名导入，Props 以类型和 Storybook 实例为准 |
+| `@douglas-agent/kijun` | 96 个组件、`statusText` 和类型声明 | 使用命名导入，Props 以类型和 Storybook 实例为准 |
 | `@douglas-agent/kijun/kijun.css` | 公共样式、主题和等宽字体 | React 项目只需引入一次 |
 | `@douglas-agent/kijun/tokens.css` | 主题变量 | 仅使用变量的适配项目。不要与完整样式重复引入 |
 | `@douglas-agent/kijun/tokens/light`、`@douglas-agent/kijun/tokens/dark` | 两套已合并的 DTCG 格式 JSON | 工具链读入，保留层名与别名 |
 | `@douglas-agent/kijun/catalog`、`@douglas-agent/kijun/manifest`、`@douglas-agent/kijun/agent-index` | 令牌与对比度、组件规则、带 Story ID 的查询索引 | 支持 JSON 的构建工具，或使用包附带的命令行 |
 | `@douglas-agent/kijun/assets/kijun-mark-light`、`kijun-mark-dark`、`kijun-mark-inverse` | 同一标记的三种 SVG 文件 | 通过资源加载器导入，后两项使用同一目录前缀 |
+
+### 先出设计稿
+
+需求只到设计稿时，也先完成上面的安装和初始化，不用改动现有页面。用真实组件搭一个能打开的页面，评审看到的就是实际效果，开发时可以接着用同一份代码。
+
+1. 先定首页类型、外框和导航分组。用 `npx --no-install kijun show design/portal --json` 对照几种首页，再用 `kijun preflight ui` 加上 `--frame` 和 `--content` 查示例。
+2. 从示例的 `selected.storyExample` 起步，放进单独的页面或故事。数据写成虚构的。
+3. 做出正常、没有数据和出错三种状态，浅色、深色和窄屏都能查看。
+4. 交付时写明用到的 Story ID。缺少的组件先列出来，不自己画替代品。
+
+暂时不能在项目里安装时，把下面的内容存成 HTML 文件，联网后直接用浏览器打开。它从公共 CDN 读取同一个组件包，只用于评审，不放进正式代码。
+
+```html
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width" />
+  <title>门户首页</title>
+  <link rel="stylesheet" href="https://unpkg.com/@douglas-agent/kijun@3.6.0/dist/kijun.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "react": "https://esm.sh/react@19.2.0",
+        "react/jsx-runtime": "https://esm.sh/react@19.2.0/jsx-runtime",
+        "react-dom": "https://esm.sh/react-dom@19.2.0",
+        "react-dom/client": "https://esm.sh/react-dom@19.2.0/client"
+      }
+    }
+  </script>
+  <body style="margin: 0">
+    <div id="root"></div>
+    <script type="module">
+      import { createElement as h } from 'react'
+      import { createRoot } from 'react-dom/client'
+      import { AppShell, PageHeader } from 'https://esm.sh/@douglas-agent/kijun@3.6.0?external=react,react-dom'
+
+      const navigation = [
+        { label: '概览', icon: 'House', href: '#/home' },
+        { label: '发布单', icon: 'Inbox', href: '#/releases', count: 2 },
+      ]
+      const page = h(PageHeader, { title: '概览', desc: '进入各个系统，或处理分配给你的事项。' })
+      createRoot(document.getElementById('root')).render(
+        h(AppShell, { workspace: '星河研发', navigation, currentHref: '#/home', defaultCollapsed: false }, page),
+      )
+    </script>
+  </body>
+</html>
+```
 
 ### 打开 Hooks 检查
 
@@ -128,7 +176,7 @@ npm install --save-dev --save-exact oxlint@1.99.0
 
 ### 检查与合并
 
-界面开发前按布局使用 `kijun preflight ui --layout shell --json` 查计划。单页或嵌入队列选 `standalone` 或 `queue`。把 `kijun preflight ui --layout shell --project --config kijun.browser.mjs --json` 放在构建前。只需静态源码检查时用 `kijun check`。预检不执行配置，不能据此判定浏览器验收通过。
+界面开发前先选外框和内容，再查计划。门户首页用 `kijun preflight ui --frame app --content portal --json`，队列首页把 portal 换成 queue，概览换成 custom。登记页面后，把 `kijun preflight ui --page home --project --json` 放在构建前。只需静态源码检查时用 `kijun check`。旧参数 `--layout` 继续可用。预检不执行配置，不能据此判定浏览器验收通过。
 
 构建应用与 Storybook，再按[浏览器验收手册](10-agent-implementation.md)运行 `npx --no-install kijun browser`。焦点、跨断点和弹层改动可用 `--engine all --record`。设计团队审查视觉与基本操作。领域状态、授权、数据和服务端行为由项目单独验收。
 

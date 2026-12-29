@@ -1,4 +1,4 @@
-// Independent observations for the two supplemental exercises. The fixture is immutable.
+// Independent observations for the supplemental exercises. The fixture is immutable.
 // Exercise-specific checks live only here, never in a published package or the product itself.
 import assert from 'node:assert/strict'
 import { readFileSync, writeFileSync, existsSync } from 'node:fs'
@@ -31,6 +31,12 @@ function observe() {
   window.fixtureEvents = []
   for (const name of ['request', 'submit'])
     window.addEventListener('fixture:' + name, (e) => window.fixtureEvents.push(e.detail))
+  // An embedded page must not draw its own frame first and remove it afterwards.
+  window.fixtureFrames = 0
+  new MutationObserver(() => {
+    if ([...document.querySelectorAll('nav,header,aside')].some((el) => !el.closest('main,[role=main]')))
+      window.fixtureFrames++
+  }).observe(document, { childList: true, subtree: true })
 }
 
 async function query(p, id, data) {
@@ -264,9 +270,158 @@ async function review(p, id, data) {
   }
 }
 
+async function portal(p, id, systems) {
+  const main = p.getByRole('main')
+  const nav = p.getByRole('navigation', { name: '主导航' })
+  const starts = (name) => new RegExp('^' + name)
+  const group = (name) => nav.getByRole('button', { name: starts(name) }).first()
+  const heading = (name) => p.getByRole('heading', { level: 1, name, exact: true }).waitFor()
+  const expanded = (item, value) =>
+    item.evaluate((el, value) => el.getAttribute('aria-expanded') === value, String(value))
+  // A flyout can be outside the navigation element, but never inside the page content.
+  const entry = (name) =>
+    p.locator('a:visible:not(:is(main,[role=main]) *)').filter({ hasText: name }).first()
+  const current = () => nav.locator('[aria-current]').filter({ visible: true })
+  const loaded = () => main.getByText('维护中').first().waitFor()
+  const sidebar = async (open) => {
+    const toggle = button(p, open ? '展开导航' : '收起导航')
+    if (await toggle.isVisible()) await toggle.click()
+    await button(p, open ? '收起导航' : '展开导航').waitFor()
+  }
+  const show = async (name, value = true) => {
+    if (!(await expanded(group(name), value))) await group(name).click()
+    assert(await expanded(group(name), value), name)
+  }
+  await heading('校园服务台')
+  await loaded()
+  const start = p.url()
+  switch (id) {
+    case 'I1': {
+      await main.getByText('读取失败').first().waitFor()
+      for (const s of systems) {
+        for (const label of [s.name, s.summary])
+          assert(await main.getByText(label).filter({ visible: true }).count(), label)
+        // The entry can carry the name of the system or of one of its pages.
+        const names = [s.name, ...s.pages.filter((x) => x.allowed).map((x) => x.name)]
+        const links = main.locator('a:visible,button:visible').filter({ hasText: RegExp(names.join('|')) })
+        assert(await links.count(), s.name + ' has no entry')
+      }
+      const shown = await main.innerText()
+      for (const state of ['正常', '维护中']) assert(shown.includes(state), state)
+      break
+    }
+    case 'I2': {
+      const { name, pages } = systems[1]
+      const names = [name, ...pages.map((x) => x.name)]
+      await main
+        .locator('a:visible,button:visible')
+        .filter({ hasText: RegExp(names.join('|')) })
+        .first()
+        .click()
+      await p.waitForFunction(
+        (all) => all.includes(location.hash),
+        pages.map((x) => x.address),
+      )
+      const page = pages.find((x) => p.url().endsWith(x.address))
+      await heading(page.name)
+      assert((await text(p)).includes(name))
+      await sidebar(true)
+      await show(systems[1].domain)
+      await current().filter({ hasText: page.name }).first().waitFor()
+      await nav.getByRole('link', { name: starts('首页') }).click()
+      await heading('校园服务台')
+      break
+    }
+    case 'I3':
+      await sidebar(true)
+      await show('场馆', false)
+      assert.equal(await entry('预约日历').count(), 0)
+      await group('场馆').click()
+      await entry('预约日历').waitFor()
+      assert.equal(p.url(), start, 'A group is not a page')
+      await entry('预约日历').click()
+      await heading('预约日历')
+      await show('场馆')
+      await group('场馆').click()
+      assert(await expanded(group('场馆'), false))
+      assert(p.url().endsWith('#/room/calendar'))
+      assert.equal(await entry('使用记录').count(), 0)
+      assert(await current().count(), 'The current page is no longer marked')
+      break
+    case 'I4': {
+      await sidebar(false)
+      const trigger = group('后勤')
+      await trigger.click()
+      await entry('床位调整').waitFor()
+      await p.keyboard.press('Escape')
+      await entry('床位调整').waitFor({ state: 'hidden' })
+      assert(await focused(trigger))
+      await trigger.click()
+      await entry('床位调整').click()
+      await heading('床位调整')
+      break
+    }
+    case 'I5': {
+      await main.getByText('读取失败').first().waitFor()
+      const count = async () => {
+        const all = {}
+        for (const { id } of await requests(p)) all[id] = (all[id] ?? 0) + 1
+        return all
+      }
+      const before = await count()
+      await main.getByRole('button', { name: /^重试/ }).first().press('Enter')
+      await main.getByText('繁忙').first().waitFor()
+      assert.equal(await main.getByText('读取失败').filter({ visible: true }).count(), 0)
+      assert.deepEqual(await count(), { ...before, repair: before.repair + 1 })
+      break
+    }
+    case 'I6': {
+      await sidebar(true)
+      for (const domain of new Set(systems.map((s) => s.domain))) await show(domain)
+      await entry('床位调整').waitFor()
+      assert.doesNotMatch(await text(p), /访客登记/)
+      assert.equal(await p.locator('a[href*="visitors"]').count(), 0)
+      const away = p.locator('a[href^="https://journals.example.edu"]')
+      const told = away.and(p.getByRole('link', { name: /新标签|新窗口|外部/ })).filter({ visible: true })
+      assert((await told.count()) > 0)
+      for (const link of await away.all()) assert.equal(await link.getAttribute('target'), '_blank')
+      break
+    }
+    case 'I7': {
+      const { name, address } = systems[0].pages[0]
+      await p.goto(new URL('/?embedded=1' + address, p.url()).href)
+      await heading(name)
+      await p.evaluate(settle)
+      assert.equal(await p.evaluate(() => window.fixtureFrames), 0, 'Its own frame was shown')
+      assert.equal(await main.count(), 1)
+      assert((await overflow(p)) <= 1)
+      await p.goto(new URL('/' + address, p.url()).href)
+      await heading(name)
+      await nav.waitFor()
+      assert(await p.evaluate(() => window.fixtureFrames))
+      break
+    }
+    case 'I8': {
+      await button(p, '打开导航').press('Enter')
+      const drawer = p.getByRole('dialog').first()
+      await drawer.waitFor()
+      if (await expanded(group('图书'), false)) await group('图书').press('Enter')
+      await entry('馆藏检索').press('Enter')
+      await heading('馆藏检索')
+      await drawer.waitFor({ state: 'hidden' })
+      assert((await overflow(p)) <= 1)
+      break
+    }
+    default:
+      throw Error(id)
+  }
+}
+const exercises = { 'query-01': query, 'review-01': review, 'portal-01': portal }
+
 async function view(p, plan, theme, axe) {
   await p.getByRole('heading', { level: 1, name: plan.title }).first().waitFor()
   if (plan.id === 'query-01') await visible(p, /DEP-7700/)
+  if (plan.id === 'portal-01') await visible(p, '维护中')
   await p.evaluate(settle)
   const frame = await p.evaluate(
     ({ theme }) => {
@@ -399,7 +554,7 @@ async function run(dir, out, protocol, engine) {
         i === 8 ? [390, 844] : [1440, 900],
         i === 8 ? 'dark' : 'light',
         async (p) => {
-          await (plan.id === 'query-01' ? query : review)(p, id, data)
+          await exercises[plan.id](p, id, data)
           await p.evaluate(settle)
         },
       )

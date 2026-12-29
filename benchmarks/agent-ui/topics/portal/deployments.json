@@ -1,0 +1,94 @@
+[
+  {
+    "id": "course",
+    "domain": "教学",
+    "name": "课程中心",
+    "summary": "按学期整理开课计划、选课名单和教师排课，跨校区的课程也在这里安排教室与班车。",
+    "external": null,
+    "status": { "state": "正常", "pending": 3 },
+    "pages": [
+      { "id": "course-plan", "name": "开课计划", "address": "#/course/plan", "allowed": true },
+      { "id": "course-roster", "name": "选课名单", "address": "#/course/roster", "allowed": true }
+    ]
+  },
+  {
+    "id": "exam",
+    "domain": "教学",
+    "name": "考试安排",
+    "summary": "考场、监考和缓考申请。",
+    "external": null,
+    "status": { "state": "正常", "pending": 0 },
+    "pages": [
+      { "id": "exam-rooms", "name": "考场分配", "address": "#/exam/rooms", "allowed": true },
+      { "id": "exam-delay", "name": "缓考申请", "address": "#/exam/delay", "allowed": true }
+    ]
+  },
+  {
+    "id": "room",
+    "domain": "场馆",
+    "name": "教室预约",
+    "summary": "查询空闲教室，处理临时借用。",
+    "external": null,
+    "status": { "state": "维护中", "pending": 0 },
+    "pages": [
+      { "id": "room-calendar", "name": "预约日历", "address": "#/room/calendar", "allowed": true },
+      { "id": "room-history", "name": "使用记录", "address": "#/room/history", "allowed": true }
+    ]
+  },
+  {
+    "id": "gym",
+    "domain": "场馆",
+    "name": "体育场馆",
+    "summary": "场地开放时间和团体预订。",
+    "external": null,
+    "status": { "state": "正常", "pending": 1 },
+    "pages": [
+      { "id": "gym-booking", "name": "场地预订", "address": "#/gym/booking", "allowed": true }
+    ]
+  },
+  {
+    "id": "repair",
+    "domain": "后勤",
+    "name": "报修服务",
+    "summary": "提交报修，查看维修进度。",
+    "external": null,
+    "status": { "state": "繁忙", "pending": 12 },
+    "pages": [
+      { "id": "repair-orders", "name": "报修工单", "address": "#/repair/orders", "allowed": true },
+      { "id": "repair-teams", "name": "维修班组", "address": "#/repair/teams", "allowed": true }
+    ]
+  },
+  {
+    "id": "dorm",
+    "domain": "后勤",
+    "name": "宿舍管理",
+    "summary": "床位调整和入住手续。",
+    "external": null,
+    "status": { "state": "正常", "pending": 2 },
+    "pages": [
+      { "id": "dorm-beds", "name": "床位调整", "address": "#/dorm/beds", "allowed": true },
+      { "id": "dorm-visitors", "name": "访客登记", "address": "#/dorm/visitors", "allowed": false }
+    ]
+  },
+  {
+    "id": "loan",
+    "domain": "图书",
+    "name": "图书借阅",
+    "summary": "借阅记录、续借和逾期提醒。",
+    "external": null,
+    "status": { "state": "正常", "pending": 0 },
+    "pages": [
+      { "id": "loan-records", "name": "借阅记录", "address": "#/loan/records", "allowed": true },
+      { "id": "loan-search", "name": "馆藏检索", "address": "#/loan/search", "allowed": true }
+    ]
+  },
+  {
+    "id": "journal",
+    "domain": "图书",
+    "name": "电子期刊",
+    "summary": "合作出版社提供的期刊全文。",
+    "external": "https://journals.example.edu/",
+    "status": { "state": "正常", "pending": 0 },
+    "pages": []
+  }
+]

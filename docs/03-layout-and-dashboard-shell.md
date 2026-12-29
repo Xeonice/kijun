@@ -1,14 +1,16 @@
 # 03 布局与导航
 
-首页采用导航轨、对象队列和检查面板。用户切换对象时，列表保留在视野内。需要完整编辑、执行或审计时，进入有稳定地址的详情页。查看[分栏标尺](https://kijun.douglasdong.com/bundle/preview/spec.html#/layout)或在[首页](https://kijun.douglasdong.com/bundle/preview/spec.html#/pages/home)打开「标注」。
+工作台首页采用导航轨、对象队列和检查面板。用户切换对象时，列表保留在视野内。需要完整编辑、执行或审计时，进入有稳定地址的详情页。其他产品先按用户进来要做的事[选首页](https://kijun.douglasdong.com/bundle/preview/spec.html#/design/portal)。查看[分栏标尺](https://kijun.douglasdong.com/bundle/preview/spec.html#/layout)或在[首页](https://kijun.douglasdong.com/bundle/preview/spec.html#/pages/home)打开「标注」。
 
 ## 先选外框，再选内容
 
-[完整应用](https://kijun.douglasdong.com/bundle/preview/spec.html#/components/AppShell)由项目布局根渲染一次 `AppShell`。桌面收起时，项目默认显示首字。同首字项目通过 `project.options[].icon` 提供可区分的标志，按钮保留完整名称。工作台与管理后台传入不同导航与可用能力，复用同一视觉结构。在已有宿主内只提供内容区。独立页按需给出标题与返回，不为验收虚构项目、账户或队列。
+[完整应用](https://kijun.douglasdong.com/bundle/preview/spec.html#/components/AppShell)由项目布局根渲染一次 `AppShell`。桌面收起时，项目默认显示首字。同首字项目通过 `project.options[].icon` 提供可区分的标志，按钮保留完整名称。工作台与管理后台传入不同导航与可用能力，复用同一视觉结构。在已有宿主内只提供内容区。通过 iframe 或微前端放进别的系统时，给 `AppShell` 传 embedded，只显示正文，见[没有导航的页面](https://kijun.douglasdong.com/bundle/preview/spec.html#/design/embedded)。外层怎么写见本页末尾的「用 iframe 承载别的系统」。独立页按需给出标题与返回，不为验收虚构项目、账户或队列。
 
 - **导航入口。** 收起时，展开按钮是顶栏第一个操作，距顶栏左缘 12px。展开时，收起按钮在字标右边，距侧栏右缘 12px。两个按钮均为 32 × 32px。超过 1100px 时可拖动或用键盘调宽。在 800px 及以下以不透明抽屉代替桌面导航，关闭后归还焦点。开着抽屉跨回桌面时，焦点移到相应开关。
+- **导航分组。** 一个产品域有多个页面时建分组。分组写成 12px 灰色小标题，点击只展开或收起。组里的页面和其他页面一样，36px 高，带图标，不缩进。组里还有分组时，它也是同样的一行，图标的位置放箭头，里面的页面右移 28px，图标对齐它的名称。它默认展开，可以单独收起。最多分两层。收起为 60px 时，分组显示图标和短名，点击后在旁边列出页面。弹出的列表行高和缩进略小，对齐方式相同。字段和权限见[导航配置](https://kijun.douglasdong.com/bundle/preview/spec.html#/design/navigation-config)。
 - **账户入口。** 有身份时传入 `account`。收起态只展示一个 32px 头像，入口名称含姓名。按 Enter 或点击打开，菜单显示姓名、角色和可用项。Esc 关闭并还焦，点外部也能关闭。姓名再长也不能把整条顶栏拉宽。宿主可单独使用 `AccountMenu`。
-- **首页。** 直接把 `QueuePage` 作为正文。队列的 19px 一级标题、计数与搜索留在列表滚动区外。`scopeKey` 标识项目和范围，`value` 标识当前对象。新对象和新范围从详情起点开始，同对象刷新保留阅读位置。需要恢复时仅对相符的键传入 `position`，可选 `anchorId` 或 `top`。
+- **队列首页。** 有一批对象要逐个处理时，直接把 `QueuePage` 作为正文。队列的 19px 一级标题、计数与搜索留在列表滚动区外。`scopeKey` 标识项目和范围，`value` 标识当前对象。新对象和新范围从详情起点开始，同对象刷新保留阅读位置。需要恢复时仅对相符的键传入 `position`，可选 `anchorId` 或 `top`。
+- **门户首页和概览。** 主要去往几个系统时，每个系统放一张卡片，写明用途、入口和待办，侧栏默认展开，参照[门户首页](https://kijun.douglasdong.com/bundle/preview/spec.html#/patterns/PortalHome)。先看整体是否正常时，放少量指标、趋势和异常入口。两者都用 `PageHeader`。
 - **其他内容。** 常规标题与操作使用 `PageHeader`。`DetailLayout` 支持 header 配置，也可在正文放置单一页头。上下文列在容器宽度超过 1050px 时显示，关键操作应能从正文进入。
 
 ## 桌面基准
@@ -103,3 +105,124 @@
 窄屏侧栏打开后，Tab 和 Shift + Tab 只在可见导航项内移动，收起后焦点回「打开导航」。它与工作区弹窗共用「点击蒙层关闭弹窗」偏好。偏好关闭时点击蒙层不改变焦点，仍可使用关闭按钮和 Esc。
 
 触摸与指针操作都要有键盘路径。拖动调宽同时给出方向键和复位能力。只读页面无需展示没有意义的拖柄。
+
+## 用 iframe 承载别的系统
+
+外层保留导航和顶栏，里面的系统只显示正文。外层给 `AppShell` 传 flush，iframe 就占满顶栏下方的区域，由里面的页面滚动。里面的系统显示后通知外层，外层才换掉占位。
+
+外层这样写：
+
+```tsx
+import { useEffect, useRef, useState } from 'react'
+import {
+  AppShell,
+  Button,
+  EmptyState,
+  Icon,
+  Link,
+  PageHeader,
+  Skeleton,
+  Space,
+  type NavigationItem,
+} from '@douglas-agent/kijun'
+
+const quality = 'https://quality.example.com'
+const navigation: NavigationItem[] = [
+  { label: '概览', icon: 'House', href: '/' },
+  {
+    label: '质量',
+    icon: 'ShieldCheck',
+    children: [
+      { label: '测试报告', icon: 'FileCheck2', href: '/reports' },
+      { label: '缺陷', icon: 'ShieldAlert', href: '/defects' },
+    ],
+  },
+]
+
+export function ReportsPage({ theme }: { theme: 'light' | 'dark' }) {
+  const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading')
+  // 主题写进打开时的地址。之后再切换主题，用 postMessage 通知，不重新载入。
+  const [address] = useState(quality + '/reports?embedded=1&theme=' + theme)
+  const frame = useRef<HTMLIFrameElement>(null)
+  useEffect(() => {
+    // 打开后从里面的页面开始阅读。
+    if (state === 'ready') frame.current?.focus()
+    if (state !== 'loading') return
+    const listen = ({ origin, source, data }: MessageEvent) => {
+      // 只认这个 iframe 发来的消息。
+      if (origin !== quality || source !== frame.current?.contentWindow) return
+      if (data === 'ready') setState('ready')
+    }
+    // 8 秒没有收到通知，就算打不开。
+    const timer = setTimeout(() => setState('failed'), 8000)
+    window.addEventListener('message', listen)
+    return () => {
+      window.removeEventListener('message', listen)
+      clearTimeout(timer)
+    }
+  }, [state])
+  return (
+    <AppShell workspace="星河研发" navigation={navigation} currentHref="/reports" flush={state === 'ready'}>
+      {state !== 'ready' && <PageHeader title="测试报告" />}
+      {state === 'loading' && <Skeleton rows={6} label="正在打开测试报告" />}
+      {state !== 'failed' ? (
+        <iframe ref={frame} title="测试报告" src={address} hidden={state === 'loading'} />
+      ) : (
+        <EmptyState
+          title="测试报告没有打开"
+          action={
+            <Space>
+              <Button onClick={() => setState('loading')}>重试</Button>
+              <Link variant="quiet" href={quality + '/reports'} target="_blank" rel="noopener">
+                在新标签页打开
+                <Icon name="ArrowUpRight" size={14} />
+              </Link>
+            </Space>
+          }
+        >
+          质量中心没有响应，其他页面仍可使用。
+        </EmptyState>
+      )}
+    </AppShell>
+  )
+}
+```
+
+里面的系统单独打开时照常显示导航，地址带上 embedded=1 时只显示正文：
+
+```tsx
+import { useEffect } from 'react'
+import { AppShell, DetailLayout, type NavigationItem } from '@douglas-agent/kijun'
+
+const portal = 'https://portal.example.com'
+const navigation: NavigationItem[] = [
+  { label: '测试报告', icon: 'FileCheck2', href: '/reports' },
+  { label: '缺陷', icon: 'ShieldAlert', href: '/defects' },
+]
+// 在首次显示前读取，打开后不再切换。
+const params = new URLSearchParams(window.location.search)
+const embedded = params.get('embedded') === '1'
+if (embedded) document.documentElement.dataset.theme = params.get('theme') === 'dark' ? 'dark' : 'light'
+
+export function QualityCenter() {
+  useEffect(() => {
+    // 显示后通知外层。直接打开这个地址时没有外层，不用通知。
+    if (embedded && window.parent !== window) window.parent.postMessage('ready', portal)
+  }, [])
+  return (
+    <AppShell embedded={embedded} workspace="质量中心" navigation={navigation} currentHref="/reports">
+      <DetailLayout header={{ title: 'auth-service 回归测试' }}>184 条通过，2 条失败。</DetailLayout>
+    </AppShell>
+  )
+}
+```
+
+- **不用 load 事件判断。** 对方报错或拒绝嵌入时，iframe 同样会触发 load。
+- **对方要允许嵌入。** 里面的系统在响应头里写 `Content-Security-Policy: frame-ancestors https://portal.example.com`。
+- **登录状态。** 两个系统放在同一个主域名下，例如 portal.example.com 和 quality.example.com。域名完全不同时，浏览器可能不带对方的 Cookie，改为在新标签页打开。
+- **主题。** 浏览器不会替里面的页面切换主题，由外层写进地址。
+- **其他消息。** 里面换了页面、有未保存的修改或处理完一项时，用同样的方式通知外层，由外层更新地址、提醒离开和调整数量。
+- **服务端渲染。** 外层在浏览器里挂载后再放 iframe，否则可能错过通知。里面的系统在服务端从请求地址读取 embedded。
+- **浏览器验收。** `kijun browser` 只放行本地请求。验收外层时，把 iframe 的地址换成同一项目里的一页本地示例。里面的系统登记为 `frame: 'embedded'`，在自己的项目里单独验收。
+
+同一个文档里的微前端不用 iframe，也不用 flush。外层把里面的系统直接放进 `AppShell` 的正文，里面的系统给自己的 `AppShell` 传 embedded，由外层滚动。

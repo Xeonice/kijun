@@ -66,6 +66,23 @@ export async function verifyCounterexamples(browser, url) {
       await page.setContent('<!doctype html><main>' + html + '</main>')
       await test(id, probeConfig(resolvePage({ frame: 'standalone', content })), regress)
     }
+    for (const regress of [
+      () => document.body.insertAdjacentHTML('afterbegin', '<header data-kijun-region=header>顶栏</header>'),
+      () => document.body.insertAdjacentHTML('beforeend', '<main><p>第二份正文</p></main>'),
+      () => document.querySelector('main').replaceChildren(),
+      () => (document.body.style.margin = '8px'),
+      () => (document.querySelector('[data-kijun-region=embedded]').style.width = '640px'),
+    ]) {
+      await page.setContent(
+        '<!doctype html><body style="margin:0"><div data-kijun-region=embedded>' +
+          '<main data-kijun-region=content><p style="margin:0">测试报告</p></main></div></body>',
+      )
+      await test(
+        'embedded-frame',
+        probeConfig(resolvePage({ frame: 'embedded', content: 'custom' })),
+        regress,
+      )
+    }
     await sample(
       'embedded-queue',
       'queue',

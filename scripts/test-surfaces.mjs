@@ -25,9 +25,12 @@ const chrome =
   process.platform === 'darwin' && existsSync('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome')
 let browser
 
+// What a page example shows first. An embedded page brings no frame of its own.
+const pageRegion = ['app', 'embedded', 'queue'].map((name) => '[data-kijun-region=' + name + ']').join()
+
 // Run in the browser. Compare the published copy and render boxes, excluding
 // Storybook's own controls, wrappers, generated element IDs and focus position.
-function measure() {
+function measure(pageRegion) {
   const root = document.querySelector('.g-main')
   for (const element of root.querySelectorAll('h1, .fc-live [data-surface="example"]')) {
     if (element.closest('[lang]')?.lang !== 'zh-CN')
@@ -123,8 +126,7 @@ function measure() {
         (panel && panel.clientWidth < min)
       )
         throw Error('The preview panel was squeezed in ' + id)
-      if (!doc.querySelector('[data-kijun-region=app],[data-kijun-region=queue]'))
-        throw Error('Missing page ' + id)
+      if (!doc.querySelector(pageRegion)) throw Error('Missing page ' + id)
     }
     for (const node of surface.querySelectorAll('[class*="ah-"]')) {
       if (typeof node.className === 'string')
@@ -196,11 +198,11 @@ async function inspect(page, { id, route, width, theme, canvas, parts }, reader)
         .then((el) => el.evaluate((n) => n.closest('.g-page-viewport') !== null))
         .catch(() => false)
     ) {
-      await frame.locator('[data-kijun-region=app],[data-kijun-region=queue]').first().waitFor()
+      await frame.locator(pageRegion).first().waitFor()
       await frame.evaluate(() => document.fonts.ready)
     }
   }
-  const result = await page.evaluate(measure)
+  const result = await page.evaluate(measure, pageRegion)
   assert.equal(result.theme, theme)
   assert.equal(result.samples.length, count)
   assert.ok(result.overflow <= 1, 'Horizontal overflow in ' + link)

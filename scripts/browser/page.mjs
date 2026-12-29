@@ -1,8 +1,8 @@
-import { contracts, selectorsFor } from './contracts.mjs'
+import { contracts, selectorsFor, usesShell } from './contracts.mjs'
 import { restAtEdge, settle } from './inspect.mjs'
 
 // Browser-only probes return geometry and booleans, never DOM text or account data.
-export function inspectPage({ plan, sizes, shell, historical = false }) {
+export function inspectPage({ plan, sizes, shell, framed, historical = false }) {
   const visible = (el) =>
     !!el?.getClientRects().length && el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })
   const all = (selector, inside = document) =>
@@ -48,7 +48,8 @@ export function inspectPage({ plan, sizes, shell, historical = false }) {
         (!mobile || k === 'theme' || (k === 'notifications' && innerWidth > 380)) &&
         !region(requirements[k], app),
     )
-    const nav = mobile ? within(one(shell.openNav)) : !!one('nav a[href]', rail)
+    // A collapsed rail can consist of groups only, which open beside it.
+    const nav = mobile ? within(one(shell.openNav)) : !!one('nav :is(a[href],button[aria-expanded])', rail)
     const pass =
       count('app') === 1 &&
       document.querySelectorAll('[data-kijun-region="app"]').length === 1 &&
@@ -87,6 +88,29 @@ export function inspectPage({ plan, sizes, shell, historical = false }) {
         { first: !!trigger && trigger === first, left, button: rect(trigger), aligned: !!aligned },
       )
     }
+  } else if (plan.frame === 'embedded') {
+    // Opened at its own address the page is alone in the window, exactly as in the frame of a host.
+    const pages = document.querySelectorAll('[data-kijun-region="embedded"]')
+    const shells = document.querySelectorAll(
+      ['app', 'rail', 'header', 'account'].map((name) => '[data-kijun-region="' + name + '"]').join(),
+    ).length
+    const box = bounds(pages[0])
+    const main = all('main,[role=main]')
+    const fills =
+      near(box?.left, 0) &&
+      near(box?.top + scrollY, 0) &&
+      near(box?.width, document.documentElement.clientWidth)
+    add(
+      'embedded-frame',
+      pages.length === 1 &&
+        !shells &&
+        fills &&
+        main.length === 1 &&
+        pages[0].contains(main[0]) &&
+        within(main[0]) &&
+        main[0].childElementCount > 0,
+      { pages: pages.length, shells, main: main.length, fills },
+    )
   } else if (plan.frame === 'standalone') {
     add('app-frame', !app, { apps: count('app') })
   } else {
@@ -138,7 +162,7 @@ export function inspectPage({ plan, sizes, shell, historical = false }) {
     within(el) &&
     near(parseFloat(getComputedStyle(el).fontSize), px) &&
     el.scrollWidth <= el.clientWidth + 1
-  if (plan.content === 'queue' && plan.frame === 'app') {
+  if (plan.content === 'queue' && framed) {
     const list = one(shell.queue)
     const title = one('h1,h2,[role=heading]', list)
     add('queue-title', validTitle(title, sizes.queueTitle), {
@@ -158,7 +182,7 @@ export function inspectPage({ plan, sizes, shell, historical = false }) {
       )
     }
   }
-  if (plan.content === 'queue' && plan.frame !== 'app') {
+  if (plan.content === 'queue' && !framed) {
     const list = region('queue'),
       panel = region('panel')
     const shape = within(list) && within(panel) && list.parentElement === panel.parentElement
@@ -283,7 +307,7 @@ export function inspectPage({ plan, sizes, shell, historical = false }) {
     const scrollsY = (el) =>
       el && el.scrollHeight > el.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(el).overflowY)
     const nested =
-      plan.frame === 'app' && plan.content === 'queue' && innerWidth > sizes.stackMax
+      framed && plan.content === 'queue' && innerWidth > sizes.stackMax
         ? evidence.filter((el) => scrollsY(el) && scrollsY(el.closest('[data-kijun-region="panel"]'))).length
         : 0
     add('evidence-region', !bad.length && !nested, {
@@ -368,7 +392,8 @@ function pose({ shell }) {
     headVisible: shown(heading),
     searchVisible: shown(search),
     documentTop: document.scrollingElement.scrollTop,
-    header: box(header)?.top,
+    // An embedded page has no header of its own.
+    header: box(header)?.top ?? 0,
     queueTop: list?.scrollTop,
     panelTop: panel?.scrollTop,
     backInside: inside,
@@ -537,4 +562,9 @@ export async function resizeFrame(page, shell) {
   return { ok: focus && spans.every((x) => x.ok), focus, spans }
 }
 
-export const probeConfig = (plan) => ({ plan, shell: selectorsFor(plan), sizes: contracts.sizes })
+export const probeConfig = (plan) => ({
+  plan,
+  shell: selectorsFor(plan),
+  sizes: contracts.sizes,
+  framed: usesShell(plan.frame),
+})

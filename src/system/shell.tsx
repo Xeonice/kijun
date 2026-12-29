@@ -1,12 +1,21 @@
 'use client'
-import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import {
+  createContext,
+  useContext,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react'
 import { Button, IconButton, KijunMark } from './core.js'
-import { Avatar, Badge, Tag } from './content.js'
+import { Avatar, Tag } from './content.js'
 import { Icon, type IconProps } from './general.js'
 import { ResizeHandle } from './layout.js'
-import { Dropdown, Menu, type DropdownProps } from './navigation.js'
+import { Dropdown, Menu, type DropdownProps, type MenuProps } from './navigation.js'
 import { Drawer } from './overlays.js'
-import { useValue } from './shared.js'
+import { OpenGroups, isGroup, isModified, revealInList, useValue, type OpenGroupsState } from './shared.js'
 
 export type AccountMenuProps = {
   /** 登录者姓名，始终用于入口的可访问名称。 */
@@ -74,17 +83,156 @@ export function AccountMenu({
   )
 }
 
+/** 导航中的一个页面。整份导航只含数据，可以写成单独的配置文件，也可以由接口返回。 */
+export type NavigationLink = {
+  /** 页面地址，整份导航内不重复。 */
+  href: string
+  /** 入口名称，与页面标题一致。 */
+  label: string
+  /** 图标名称，从 Icon.names 选取。分组里的页面没写时用文档图标。 */
+  icon?: IconProps['name']
+  /** 待处理的数量，为 0 时不显示。分组收起时，在分组那一行显示藏起来的合计。 */
+  count?: number
+  /** 当前页。传了 currentHref 就不用写。 */
+  current?: boolean
+  /** 属于其他系统。在新标签页打开，不触发 onNavigate。 */
+  external?: boolean
+  /** 当前身份没有权限时不显示。页面全部隐藏后，分组一起隐藏。服务端仍要校验权限。 */
+  hidden?: boolean
+}
+/** 分组里的分组，例如「交付」里的「环境」。它和旁边的页面一样高，箭头在图标的位置，不带自己的图标。这一组默认展开，可以单独收起，里面的页面右移一格。 */
+export type NavigationSubgroup = {
+  /** 名称，同一分组内不重复。 */
+  label: string
+  /** 里面的页面，不能再分组。 */
+  children: readonly NavigationLink[]
+  /** 隐藏这一组和里面的页面。 */
+  hidden?: boolean
+  /** 分组不是页面。 */
+  href?: undefined
+}
+// Code written for a flat navigation reads and sets these on every entry. A group ignores them.
+type FlatFields = Partial<Pick<NavigationLink, 'count' | 'current'>>
+/** 一组页面，通常是一个产品域。写成小标题，点击只展开或收起，不跳转。 */
+export type NavigationGroup = FlatFields & {
+  /** 分组名称，整份导航内不重复。 */
+  label: string
+  /** 图标名称，从 Icon.names 选取。导航收起后代表整个分组，展开时不显示。 */
+  icon: IconProps['name']
+  /** 导航收起后写在图标下面，最多 3 个字。省略时用 label。 */
+  short?: string
+  /** 分组里的页面和下一层分组。按数据里的先后显示，建议页面在前。需要概览页时放在第一个。 */
+  children: readonly (NavigationLink | NavigationSubgroup)[]
+  /** 首次显示时展开。当前页所在的分组不用写，默认就是展开的。 */
+  defaultOpen?: boolean
+  /** 隐藏整个分组。 */
+  hidden?: boolean
+  /** 分组不是页面。 */
+  href?: undefined
+}
+/** 第一级只有两种内容，不分组的页面和分组。页面必须带图标，并且排在分组前面。 */
+export type NavigationItem = (NavigationLink & { icon: IconProps['name'] }) | NavigationGroup
+
+type NavigationEntry = NavigationItem | NavigationLink | NavigationSubgroup
+// A name saved by a newer release falls back to a general mark.
+const symbolOf = (saved: string | undefined, fallback: IconProps['name']) => (
+  <Icon name={Icon.names.find((name) => name === saved) ?? fallback} size={17} />
+)
+// Permissions are applied here, so a group never remains without a page. An entry
+// from a server that is neither a page nor a group is left out.
+function menuItems(items: readonly NavigationEntry[]): MenuProps['items'] {
+  return items.flatMap((item): MenuProps['items'] => {
+    if (item.hidden) return []
+    const { label } = item
+    if (isGroup(item)) {
+      const { icon, short, defaultOpen }: Partial<NavigationGroup> = item
+      return [
+        {
+          label,
+          icon: symbolOf(icon, 'Folder'),
+          short,
+          defaultOpen,
+          children: menuItems(item.children),
+        },
+      ]
+    }
+    const { href, count, current, external } = item
+    if (!href) return []
+    const leaves = external ? '，在新标签页打开' : ''
+    return [
+      {
+        href,
+        label,
+        count,
+        current,
+        external,
+        icon: symbolOf(item.icon, 'FileText'),
+        title: label + leaves,
+        accessibleLabel: label + (count ? ' ' + count : '') + leaves + '，主导航',
+      },
+    ]
+  })
+}
+
+function currentOf(items: readonly NavigationEntry[]): string | undefined {
+  for (const item of items) {
+    const href = isGroup(item) ? currentOf(item.children) : item.current ? item.href : undefined
+    if (href !== undefined) return href
+  }
+}
+
+export type NavigationPreviewProps = {
+  /** 说明这是谁看到的导航，例如“普通成员看到的导航”。读屏接着读出其中的分组和页面。 */
+  label: string
+  /** 与 AppShell 相同的导航数据。 */
+  navigation: readonly NavigationItem[]
+  /** 按这个地址标出当前页，与 AppShell 相同。 */
+  currentHref?: string
+}
+// What the picture shows, in words.
+const outline = (items: MenuProps['items']): string =>
+  items
+    .flatMap((item) => {
+      if (!isGroup(item)) return [item.label]
+      const pages = outline(item.children)
+      return pages ? [item.label + '（' + pages + '）'] : []
+    })
+    .join('、')
+/** 画出一份导航收起和展开时的样子，供配置导航的页面核对。所有分组都展开，方便核对每个页面。它只是一张图，里面的入口不能点击。 */
+export function NavigationPreview({ label, navigation, currentHref }: NavigationPreviewProps) {
+  const items = menuItems(navigation).map((item) => (isGroup(item) ? { ...item, defaultOpen: true } : item))
+  return (
+    <div className="ah-kit ah-nav-preview" role="img" aria-label={label + '：' + outline(items)}>
+      <div inert>
+        {[true, false].map((collapsed) => (
+          <div key={String(collapsed)}>
+            {collapsed ? '收起' : '展开'}
+            <Menu
+              embedded
+              label={label}
+              itemClassName="ah-nav-entry"
+              collapsed={collapsed}
+              currentHref={currentHref}
+              items={items}
+            />
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 export type AppShellProps = {
   /** 当前组织或工作区名称。 */
   workspace: string
-  /** 主导航的链接、图标、当前项和待处理计数。 */
-  navigation: readonly {
-    href: string
-    label: string
-    icon: IconProps['name']
-    current?: boolean
-    count?: number
-  }[]
+  /** 主导航。页面写 href，分组写 children。只含数据，可以放进单独的配置文件。 */
+  navigation: readonly NavigationItem[]
+  /** 当前页面的地址，例如路由的 pathname。传入后忽略导航数据里的 current，详情页会标出所属的列表页。 */
+  currentHref?: string
+  /** 页面嵌在别的系统里时设为 true，只显示正文，导航、顶栏和账户由外层提供。在首次渲染前确定。 */
+  embedded?: boolean
+  /** 用 iframe 承载别的系统时设为 true。正文不留内边距，iframe 铺满顶栏下方的区域，在里面滚动。 */
+  flush?: boolean
   /** 接管普通链接跳转，保留新标签和带修饰键点击。 */
   onNavigate?: (href: string) => void
   /** 点击字标返回首页。省略时字标只作标识。 */
@@ -149,10 +297,18 @@ function ProjectSwitcher({ project }: { project: ProjectOptions }) {
   )
 }
 
-/** 工作台和所有管理后台共用的应用外框。完整应用只挂载一次，已有宿主时只渲染内容。 */
+// A document has one main landmark. In its own frame an embedded page brings it.
+// Next to a host it is the host's, which may belong to another React root.
+const InShell = createContext(false)
+const HOST_MAIN = ':is(main, [role="main"]):not(.ah-app-embedded *)'
+
+/** 工作台和所有管理后台共用的应用外框。完整应用只挂载一次，嵌在别的系统里时用 embedded 只显示正文。 */
 export function AppShell({
   workspace,
   navigation,
+  currentHref,
+  embedded = false,
+  flush = false,
   onNavigate,
   onHome,
   account,
@@ -175,13 +331,24 @@ export function AppShell({
 }: AppShellProps) {
   const id = useId()
   const [collapsed, collapse] = useState(defaultCollapsed)
-  const [mobile, setMobile] = useValue(drawerOpen, false, onDrawerChange)
+  const [drawer, setMobile] = useValue(drawerOpen, false, onDrawerChange)
+  const mobile = drawer && !embedded
   const [width, resize] = useState(228)
   const side = useRef<HTMLElement>(null)
   const bar = useRef<HTMLDivElement>(null)
   const home = useRef<HTMLButtonElement>(null)
   const changed = useRef(false)
   const compact = collapsed && !mobile
+  const page = currentHref ?? currentOf(navigation)
+  // The rail and the drawer mount separately. Both show the groups the reader opened.
+  const groups = useState<OpenGroupsState>({})
+  const frame = useRef<HTMLDivElement>(null)
+  // Only the role depends on the host. The element stays, so the page inside is never
+  // mounted again and a server renders the same markup.
+  const [hosted, join] = useState(useContext(InShell))
+  useLayoutEffect(() => {
+    if (embedded && frame.current?.ownerDocument.querySelector(HOST_MAIN)) join(true)
+  }, [embedded])
   const other = admin ? '返回工作台' : '管理后台'
   const goHome = admin ? '管理概览' : '工作台首页'
   const close = () => {
@@ -240,6 +407,16 @@ export function AppShell({
       main.inert = false
     }
   }, [mobile, collapsed])
+  // A long navigation scrolls on its own. Bring the current entry into view when the page
+  // changes, when the rail or drawer lays the entries out again, and when the navigation
+  // arrives after the page. New counts for the same entries never scroll it.
+  const revealed = useRef('')
+  useLayoutEffect(() => {
+    const item = side.current?.querySelector<HTMLElement>('.side-scroll .ah-menu [aria-current]')
+    const view = item ? [mobile, collapsed, page].join(' ') : ''
+    if (item && view !== revealed.current) revealInList(item)
+    revealed.current = view
+  })
   const brand = (
     <span className="brand" data-kijun-region="brand">
       {compact ? <KijunMark width={24} height={21} /> : <KijunMark variant="wordmark" />}
@@ -293,28 +470,24 @@ export function AppShell({
             <kbd>⌘ K</kbd>
           </Button>
         )}
-        <Menu
-          label="主导航"
-          className="nav"
-          itemClassName="nav-link"
-          items={navigation.map(({ label, href, icon, current, count }) => ({
-            label,
-            href,
-            current,
-            title: label,
-            icon: <Icon name={icon} size={17} />,
-            accessibleLabel: label + (count ? ' ' + count : '') + '，主导航',
-            suffix: count ? <Badge label={label} count={count} subtle /> : null,
-          }))}
-          onNavigate={(href, e) => {
-            if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || e.button !== 0) return
-            close()
-            if (onNavigate) {
-              e.preventDefault()
-              onNavigate(href)
-            }
-          }}
-        />
+        <OpenGroups value={groups}>
+          <Menu
+            label="主导航"
+            className="nav"
+            itemClassName="nav-link"
+            collapsed={compact}
+            currentHref={currentHref}
+            items={menuItems(navigation)}
+            onNavigate={(href, e) => {
+              if (isModified(e) || e.button !== 0) return
+              close()
+              if (onNavigate) {
+                e.preventDefault()
+                onNavigate(href)
+              }
+            }}
+          />
+        </OpenGroups>
         {project && typeof project !== 'string' && project.options.length > 1 && (
           <>
             <div className="sidebar-divider" />
@@ -393,6 +566,26 @@ export function AppShell({
       )}
     </aside>
   )
+  const content = <InShell value={true}>{children}</InShell>
+  // The host shows the navigation, the header and the account. Keep the feedback,
+  // because it reports on work inside this page. The section keeps the header and the
+  // footer of the page from counting as those of the whole document.
+  if (embedded)
+    return (
+      <div ref={frame} className="ah-app-shell ah-app-embedded" data-kijun-region="embedded">
+        <section className="work">
+          {feedback}
+          <div
+            className="ah-app-content"
+            role={hosted ? undefined : 'main'}
+            tabIndex={hosted ? undefined : -1}
+            data-kijun-region={hosted ? undefined : 'content'}
+          >
+            {content}
+          </div>
+        </section>
+      </div>
+    )
   return (
     <div
       className={`ah-app-shell shell ${compact ? 'narrow' : ''} ${mobile ? 'nav-open' : ''}`}
@@ -517,8 +710,8 @@ export function AppShell({
           </div>
         </header>
         {feedback}
-        <main tabIndex={-1} data-kijun-region="content">
-          {children}
+        <main tabIndex={-1} data-flush={flush || undefined} data-kijun-region="content">
+          {content}
         </main>
       </div>
     </div>

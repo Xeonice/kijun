@@ -12,7 +12,7 @@
 4. 查询 `kijun-*` 公开组件的最新接口时执行 `npx --no-install storybook tools docs show --id kijun-queue --no-attach --json`，需要某个变体时使用 `npx --no-install storybook tools docs show-story --storyId kijun-button--loading --no-attach --json`。原生命令只用于公开组件，检查返回内容中的 `error` 字段。页面和业务模式请用 `npm run --silent design -- show <Story-ID> --json` 查真实故事路径和组合规则。查阅故事里的真实交互和源码。对生成结果与源码的差异先重新构建定位。
 5. 只将 `kind=react` 当作可导入的组件。`pattern` 组合现有组件和项目逻辑，`contract` 先按契约补齐设计和测试。不要猜包名、Props、插槽或状态值。
 
-完整首页先查 `npm run --silent design -- show kijun-appshell--default --json` 和 `npm run --silent design -- preflight ui --frame app --content queue --json`。使用 `AppShell` 的 account 集成 `AccountMenu`，内容直接放 `QueuePage`，禁止叠加外层网格。完整应用页头用 `PageHeader`，按需选择 `RecordBrowser`、`QueryTable`、`DetailLayout`、`FormPreviewLayout` 或 `ReviewLayout`，证据和字段差异用 `EvidenceBlock` 与 `ChangeSummary`。`AppShellExample` 和 `QueryTableExample` 是场景。`compose--query-table`、`flow--app-shell` 继续用于检索示例。
+首页先看用户进来要做什么。有一批对象要逐个处理时，查 `npm run --silent design -- show kijun-appshell--default --json` 和 `npm run --silent design -- preflight ui --frame app --content queue --json`，内容直接放 `QueuePage`，禁止叠加外层网格。主要去往几个系统时，查 `compose--portal-home`，content 用 portal。使用 `AppShell` 的 account 集成 `AccountMenu`。导航分组和配置页查 `design/navigation-config`，被嵌入的页面查 `design/embedded`。完整应用页头用 `PageHeader`，按需选择 `RecordBrowser`、`QueryTable`、`DetailLayout`、`FormPreviewLayout` 或 `ReviewLayout`，证据和字段差异用 `EvidenceBlock` 与 `ChangeSummary`。`AppShellExample` 和 `QueryTableExample` 是场景。`compose--query-table`、`flow--app-shell` 继续用于检索示例。
 
 消费项目优先按 `kijun.json` 的 pages 执行 `kijun preflight ui --page home --project --json`，构建后显式执行 `kijun browser --page home --engine all --record`。未登记项目可于可信的浏览器配置中独立声明 frame 与 content。旧参数 `--layout shell`、`queue`、`standalone` 保留。按 `component-manifest.json` 的 pageContracts 维护规则，检查 `scripts/page-structure.mjs`、`scripts/browser`、起步模板、Skill 和 Context7。运行 `npm run test:contracts -- --all` 验证三引擎。设计系统只检查基础视觉与基础交互，业务验收由项目维护。
 
@@ -26,6 +26,7 @@
 - 修改已有页面先查对应 Story ID 的 `rendered`，它来自页面初次渲染。`related` 用于定位相关场景。页面从 `@douglas-agent/kijun` 导入，业务适配器只处理数据、权限和导航。操作图标使用 `Icon`，名称从 `Icon.names` 查询。项目标志和数据图形可以按业务绘制。缺失的公用控件先补组件、故事、清单和测试。
 - 修改消费项目的检查规则时同步 `scripts/ui-source.mjs`、`scripts/project-rules.mjs`、`examples/AGENTS.md` 及接入手册。在构建后执行 `node --test tests/test-adoption.mjs`，验证实际安装的包可离线运行，并复核快速开始的下载文件。
 - 页面改动先执行 `npm run check:pages`。新增交互态单独检查，避免只验证默认截图。
+- 改动 Hook 后执行 `npm run lint`。它和起步模板用同一份配置，检查 `src/`、`.storybook/`、示例和起步模板。确认是误报时在那一行写明原因，不要关掉整条规则。故事的 `render` 里直接写 Hook 会被误报，故事文件暂不检查。
 
 ## 修改范围
 

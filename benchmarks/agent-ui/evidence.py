@@ -5,7 +5,7 @@ import argparse
 from pathlib import Path
 import json
 import re
-from run import SLOTS, SHA, digest, dump, fingerprint, hashes, load, plan, prompt, redacted
+from run import SLOTS, SHA, digest, dump, fingerprint, hashes, load, plan, prompt, protected, redacted
 
 DONE = ("DONE", "ERROR", "CANCELLED")
 TESTS = ("check:focus", "preflight", "typecheck", "build", "build:storybook", "test:browser")
@@ -51,7 +51,7 @@ def verify(lab):
             assert item["provider"]["status"] == "SUCCESS" and item["exit"] == 0
             current = hashes(d / "project")
             assert current == load(d / "files.json") and fingerprint(current) == item["files"]
-            assert all(current.get(name) == value for name, value in seed.items())
+            assert all(current.get(name) == value for name, value in protected(seed, p).items())
             if n == 1:
                 cid = item["session"]["id"]
                 assert cid and cid not in ids

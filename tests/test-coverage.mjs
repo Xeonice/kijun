@@ -79,6 +79,7 @@ test('Ant Design 6.7.4 的七组用途与 Kijun 清单、Agent 索引、手册�
     'IconButton',
     'KijunMark',
     'Link',
+    'NavigationPreview',
     'PageHeader',
     'QueryTable',
     'Queue',
@@ -93,7 +94,7 @@ test('Ant Design 6.7.4 的七组用途与 Kijun 清单、Agent 索引、手册�
   ])
 })
 
-test('类型工具只生成类型导入，六个高级组合只给出示例和实际依赖', () => {
+test('类型工具只生成类型导入，八个高级组合只给出示例和实际依赖', () => {
   for (const query of ['Util', 'GetProps', 'GetProp', 'GetRef']) {
     const info = show(query)
     assert.equal(info.typeOnly, true)
@@ -109,6 +110,8 @@ test('类型工具只生成类型导入，六个高级组合只给出示例和�
     'ProDescriptions',
     'ProList',
     'EditableProTable',
+    'PortalHome',
+    'NavigationSettings',
   ]) {
     const info = show(composite)
     assert.equal(info.kind, 'pattern', composite)

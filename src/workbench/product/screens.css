@@ -312,6 +312,37 @@
   flex: 1;
 }
 /* Shared master and detail surfaces */
+.app-queue {
+  overflow: hidden;
+}
+.app-queue-row {
+  padding: 18px var(--pad);
+  gap: 8px;
+  position: relative;
+  overflow-wrap: anywhere;
+}
+.app-queue-row + .app-queue-row {
+  border-top: 1px solid var(--line);
+}
+.app-queue-row[aria-current] {
+  background: var(--ah-bg-tint);
+}
+.app-queue-row[aria-current]:before {
+  content: '';
+  position: absolute;
+  left: 0;
+  inset-block: 0;
+  width: 2px;
+  background: var(--ah-accent-mark);
+}
+.app-queue-summary {
+  color: var(--fg2);
+  font-size: 13px;
+}
+.app-queue-row .app-dot {
+  font-size: 12px;
+  gap: 6px;
+}
 .app-review-top {
   padding-bottom: var(--ah-space-16);
   border-bottom: 1px solid var(--line);

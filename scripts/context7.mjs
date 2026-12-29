@@ -198,7 +198,7 @@ export async function publicSource(
     '',
     fence(
       'sh',
-      'npx --no-install kijun skill --dry-run\nnpx --no-install kijun skill\nnpx --no-install kijun preflight ui --layout standalone --json\nnpx --no-install kijun check --json',
+      'npx --no-install kijun skill --dry-run\nnpx --no-install kijun skill\nnpx --no-install kijun preflight ui --frame app --content portal --json\nnpx --no-install kijun check --json',
     ),
     '',
     'The Context7 library ID for this repository is ' +

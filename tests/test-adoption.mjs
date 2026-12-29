@@ -4,6 +4,7 @@ import { execFileSync, spawnSync } from 'node:child_process'
 import {
   mkdtempSync,
   readFileSync,
+  readdirSync,
   writeFileSync,
   mkdirSync,
   rmSync,
@@ -506,7 +507,7 @@ test('安装实际 tgz 后离线初始化、查询并检查消费项目，失败
     'context7/workflows.md',
   ]) {
     const guide = path.startsWith('context7/') ? readFileSync(path, 'utf8') : read(app, path)
-    assert.ok(guide.includes('kijun preflight ui --layout'), path)
+    assert.ok(guide.includes('kijun preflight ui --frame'), path)
     assert.ok(guide.includes('--project'), path)
     assert.doesNotMatch(guide, /expiryFilteredApprove|selfApproval|retryConfirmation/)
   }
@@ -662,4 +663,21 @@ test('Hooks 检查在起步模板、接入手册和英文资料里用同一份�
     )
     assert.ok(guide.includes('oxlint@' + devDependencies.oxlint + '\n'), path)
   }
+})
+
+test('仓库自己的源码也通过 Hooks 检查，写错会让 verify 失败', () => {
+  const { scripts } = JSON.parse(readFileSync('package.json', 'utf8'))
+  assert.match(scripts.verify, /&& npm run lint &&/)
+  const broken = 'tests/fixtures/broken-hooks.tsx'
+  const lint = spawnSync('npm', ['run', '--silent', 'lint', '--', '--format=json', broken], {
+    encoding: 'utf8',
+  })
+  assert.equal(lint.status, 1, lint.stdout + lint.stderr)
+  const { diagnostics, number_of_files: count } = JSON.parse(lint.stdout)
+  assert.deepEqual(diagnostics.map((item) => item.filename + ' ' + item.code).sort(), [
+    broken + ' react-hooks(exhaustive-deps)',
+    broken + ' react-hooks(rules-of-hooks)',
+  ])
+  // An empty scope would report nothing as well.
+  assert.ok(count > readdirSync('src/system').length, String(count))
 })

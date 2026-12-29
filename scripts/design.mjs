@@ -43,6 +43,7 @@ function print(result) {
           (p.default ? '  默认 ' + p.default : '') +
           (p.help ? '  ' + p.help : ''),
       )
+    for (const type of result.types ?? []) console.log('\n' + type.definition)
     console.log('\n页面  ' + result.examplePage + '  ·  规范  ' + result.docsId)
     for (const story of result.stories) console.log('  ' + story.id + '  ' + story.name)
   }

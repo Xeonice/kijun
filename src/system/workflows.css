@@ -67,6 +67,10 @@
   /* Same distance as the margin around the panel. */
   padding: 14px;
 }
+/* The title of the list beside a detail matches the title of a queue. */
+.ah-detail-context h2.ah-type {
+  font-size: var(--ah-type-list);
+}
 .ah-detail-page {
   container-type: inline-size;
   min-width: 0;

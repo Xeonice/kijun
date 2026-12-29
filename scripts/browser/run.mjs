@@ -1,4 +1,12 @@
-import { contracts, isExplicit, migration, queueRows, resolvePage, selectorsFor } from './contracts.mjs'
+import {
+  contracts,
+  isExplicit,
+  migration,
+  queueRows,
+  resolvePage,
+  selectorsFor,
+  usesShell,
+} from './contracts.mjs'
 import { inspectPage, inspectExpanded, queueReturn, resizeFrame, accountMenu, probeConfig } from './page.mjs'
 import { join } from 'node:path'
 import {
@@ -62,10 +70,8 @@ export async function runEngine(
   const { themeRoot = 'html' } = config
   const declared = isExplicit(config) ? resolvePage(config) : undefined
   const shell = declared?.frame === 'app' ? selectorsFor(declared) : config.shell
-  const queue =
-    declared?.frame === 'app' && declared.content === 'queue'
-      ? { ...config.queue, rows: queueRows }
-      : config.queue
+  const ownQueue = declared?.content === 'queue' && usesShell(declared.frame)
+  const queue = ownQueue ? { ...config.queue, rows: queueRows } : config.queue
   const viewports =
     shell || queue || declared
       ? [1440, 1280, 1024, 951, 950, 801, 800, 540, 390, 320]
@@ -103,7 +109,12 @@ export async function runEngine(
       context = await browser.newContext({
         viewport: {
           width,
-          height: width <= contracts.sizes.mobileMax ? 844 : shell && [951, 1024].includes(width) ? 720 : 900,
+          height:
+            width <= contracts.sizes.mobileMax
+              ? 844
+              : (shell || ownQueue) && [951, 1024].includes(width)
+                ? 720
+                : 900,
         },
         locale: 'zh-CN',
         timezoneId: 'Asia/Shanghai',
@@ -287,7 +298,7 @@ export async function runEngine(
             if (checks['account-menu']?.ok && [1440, 320].includes(width)) {
               store('account-menu', 'opened', await accountMenu(page, screenshot))
             }
-            if (plan.content === 'queue' && plan.frame === 'app' && [951, 1024].includes(width)) {
+            if (plan.content === 'queue' && usesShell(plan.frame) && [951, 1024].includes(width)) {
               store('queue-return', 'end', await queueReturn(page, params.shell, { capture: screenshot }))
             }
           }

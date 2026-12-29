@@ -44,6 +44,126 @@ export const details: Record<string, string> = {
   web: '正在对比首屏脚本体积和渲染耗时。',
   auth: '登录与刷新令牌的集成测试已通过。',
 }
+// 左侧的数量和对应的列表页都取自这里，两处不会对不上。
+export const shellRecords: Record<
+  string,
+  (Required<Pick<QueueItemData, 'id' | 'title' | 'subtitle' | 'status' | 'tone'>> & {
+    owner: string
+    todo?: boolean
+  })[]
+> = {
+  '#/releases': [
+    {
+      id: 'R-204',
+      title: '合并重复的支付回调',
+      subtitle: 'payments-api',
+      owner: '周知遥',
+      status: '待审批',
+      tone: 'waiting',
+      todo: true,
+    },
+    {
+      id: 'R-203',
+      title: '控制台首屏按需加载',
+      subtitle: 'web-console',
+      owner: '陈琳',
+      status: '待审批',
+      tone: 'waiting',
+      todo: true,
+    },
+    {
+      id: 'R-202',
+      title: '补齐登录流程的测试',
+      subtitle: 'auth-service',
+      owner: '张然',
+      status: '已发布',
+      tone: 'positive',
+    },
+  ],
+  '#/artifacts': [
+    {
+      id: 'A-318',
+      title: 'payments-api v2.14.0',
+      subtitle: 'payments-api',
+      owner: '周知遥',
+      status: '扫描通过',
+      tone: 'positive',
+    },
+    {
+      id: 'A-317',
+      title: 'web-console v5.3.1',
+      subtitle: 'web-console',
+      owner: '陈琳',
+      status: '扫描中',
+      tone: 'active',
+    },
+  ],
+  '#/reports': [
+    {
+      id: 'T-87',
+      title: 'payments-api 并发测试',
+      subtitle: 'payments-api',
+      owner: '周知遥',
+      status: '通过',
+      tone: 'positive',
+    },
+    {
+      id: 'T-86',
+      title: 'web-console 回归测试',
+      subtitle: 'web-console',
+      owner: '陈琳',
+      status: '通过',
+      tone: 'positive',
+    },
+  ],
+  '#/defects': [
+    {
+      id: 'D-41',
+      title: '令牌过期后没有自动续期',
+      subtitle: 'auth-service',
+      owner: '张然',
+      status: '修复中',
+      tone: 'active',
+      todo: true,
+    },
+    {
+      id: 'D-40',
+      title: '账单导出缺少表头',
+      subtitle: 'payments-api',
+      owner: '周知遥',
+      status: '待处理',
+      tone: 'waiting',
+      todo: true,
+    },
+    {
+      id: 'D-39',
+      title: '同时续期会签发两次',
+      subtitle: 'auth-service',
+      owner: '陈琳',
+      status: '待验证',
+      tone: 'waiting',
+      todo: true,
+    },
+    {
+      id: 'D-37',
+      title: '深色模式下图表看不清',
+      subtitle: 'web-console',
+      owner: '陈琳',
+      status: '待处理',
+      tone: 'waiting',
+      todo: true,
+    },
+    {
+      id: 'D-36',
+      title: '窄屏表格遮住筛选',
+      subtitle: 'web-console',
+      owner: '陈琳',
+      status: '修复中',
+      tone: 'active',
+      todo: true,
+    },
+  ],
+}
 export const ranges = [
   { value: '1', label: '1 小时' },
   { value: '6', label: '6 小时' },

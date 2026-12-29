@@ -42,7 +42,21 @@ def self_check(d, actions, version):
     return own
 
 
+def declared(p, before, after):
+    """What a participant wrote into the open page registry. Only new pages are allowed there."""
+    if "page" not in p:
+        return None
+    try:
+        registry = load(after)
+        pages = registry.pop("pages", {})
+        home = pages.get("home", {})
+        return dict(untouched=registry == load(before), home={k: home.get(k) for k in p["page"]})
+    except (ValueError, AttributeError, TypeError):  # Not a readable registry.
+        return dict(untouched=False, home={})
+
+
 def grade(p, build, own, m):
+    page = build.get("declared")
     views = m.get("views", [])
     complete = len(views) == len(p["themes"]) * len(p["viewports"])
     ok = {
@@ -51,8 +65,9 @@ def grade(p, build, own, m):
             r["impact"] in {"serious", "critical"} or r["id"] == "color-contrast"
             for r in v["a11y"]["issues"]
         ) for v in views),
-        "C1": build["check:focus"] == 0,
-        "C2": all(build[k] == 0 for k in ("preflight", "typecheck", "build")),
+        "C1": build["check:focus"] == 0 and (page is None or page["untouched"]),
+        "C2": all(build[k] == 0 for k in ("preflight", "typecheck", "build"))
+        and (page is None or page["home"] == p["page"]),
         "C3": build["build:storybook"] == 0 and m.get("story", {}).get("ok", False),
         "C4": own["verified"],
         **{k: v["ok"] for k, v in m.get("checks", {}).items()},
@@ -87,6 +102,9 @@ def evaluate(lab, label):
             with tempfile.TemporaryDirectory(dir="/private/tmp", prefix="kj-judge.") as temp:
                 project = Path(temp) / "consumer"
                 builds = build_project(lab, d / "project", project, target)
+                page = declared(p, lab / "seed/kijun.json", d / "project/kijun.json")
+                if page is not None:
+                    builds["declared"] = page
                 measured = {}
                 if builds["build"] == 0:
                     engines = ["chromium"]

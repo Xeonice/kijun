@@ -187,6 +187,9 @@
   > div {
   width: min(100%, 184px);
 }
+.fc-stage[data-name='ChangeSummary'] > div {
+  width: 100%;
+}
 .fc-title {
   min-height: var(--ah-space-56);
   padding: var(--ah-space-10) var(--ah-space-16);

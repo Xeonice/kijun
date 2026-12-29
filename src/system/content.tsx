@@ -73,6 +73,10 @@ export type CardProps = {
   headingLevel?: 2 | 3
   /** 概括一个独立对象。 */
   title?: ReactNode
+  /** 代表这个对象的图标，放在标题前的方块里。用于一页并排几个同类对象的卡片。 */
+  icon?: ReactNode
+  /** 标题下的一行说明，例如用途或来源。 */
+  description?: ReactNode
   /** 与对象直接相关的次要入口。 */
   extra?: ReactNode
   /** 正文或预览。 */
@@ -81,24 +85,47 @@ export type CardProps = {
   footer?: ReactNode
   /** 高密度列表中缩减留白。 */
   compact?: boolean
+  /** 标题下加一条分隔线，底部用浅灰底。用在详情页的各个分区，extra 里的文字显示为灰色小字。 */
+  divided?: boolean
 }
 /** 把同一对象的标题、关键信息与动作组织在一起。 一个容器讲清一个对象，重复内容保持字段次序一致。 */
 export function Card({
   title,
+  icon,
+  description,
   extra,
   children,
   footer,
   compact = false,
+  divided = false,
   className = '',
   headingLevel,
 }: CardProps) {
   const Heading = headingLevel === 2 ? 'h2' : headingLevel === 3 ? 'h3' : 'strong'
   const Root = headingLevel ? 'section' : 'div'
+  const heading = <Heading>{title}</Heading>
   return (
-    <Root className={'ah-kit ah-card ' + className} data-compact={compact}>
+    <Root
+      className={'ah-kit ah-card ' + className}
+      data-compact={compact}
+      data-icon={icon ? true : undefined}
+      data-divided={divided || undefined}
+    >
       {(title || extra) && (
         <div className="ah-card-top">
-          <Heading>{title}</Heading>
+          {icon && (
+            <span className="ah-card-icon" aria-hidden="true">
+              {icon}
+            </span>
+          )}
+          {icon || description ? (
+            <div className="ah-card-name">
+              {heading}
+              {description && <div>{description}</div>}
+            </div>
+          ) : (
+            heading
+          )}
           {extra}
         </div>
       )}
@@ -163,24 +190,33 @@ export type DescriptionsProps = {
   className?: string
   /** 每项由字段名和对应内容组成。 */
   items: readonly { label: string; value: ReactNode }[]
-  /** 宽屏最大列数。 */
+  /** 默认字段名在上、内容在下。rows 把两者放在一行的两端，用在列表旁的摘要。strip 横排成一条，用在详情页标题下面，适合三到五项。 */
+  variant?: 'grid' | 'rows' | 'strip'
+  /** 默认排法在宽屏时的最大列数。 */
   columns?: 1 | 2 | 3
   /** 说明这一组属性属于哪一个对象。 */
   label?: string
 }
 /** 以键值对展示单个对象的属性。 标识符可换行，缺失项说明未配置或不可见。 */
-export function Descriptions({ items, columns = 2, label, className = '' }: DescriptionsProps) {
+export function Descriptions({
+  items,
+  variant = 'grid',
+  columns = 2,
+  label,
+  className = '',
+}: DescriptionsProps) {
+  // The half column keeps rounding from pushing the last item of a strip to a second row.
+  const column =
+    variant === 'strip'
+      ? 'max(8rem, 100% / ' + (items.length + 0.5) + ')'
+      : 'min(100%, max(10rem, (100% - ( ' + columns + ' - 1 ) * var(--ah-space-16)) / ' + columns + '))'
   return (
     <dl
       className={'ah-kit ah-descriptions ' + className}
       aria-label={label}
+      data-variant={variant === 'grid' ? undefined : variant}
       style={{
-        gridTemplateColumns:
-          'repeat(auto-fit, minmax(min(100%, max(10rem, (100% - ( ' +
-          columns +
-          ' - 1 ) * var(--ah-space-16)) / ' +
-          columns +
-          ')), 1fr))',
+        gridTemplateColumns: variant === 'rows' ? undefined : 'repeat(auto-fit, minmax(' + column + ', 1fr))',
       }}
     >
       {items.map((item, i) => (

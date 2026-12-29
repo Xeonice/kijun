@@ -170,9 +170,9 @@ function Sample({
   const route = recipe ? 'patterns/' + item.name : 'components/' + item.name + '/' + story.id
   return (
     <div data-example={story.id} className="ds-example">
-      <div className={'ds-stage g-demo ' + (recipe ? 'fc-composition' : 'ex-' + item.name)}>
+      <div className={'ds-stage g-demo ex-' + item.name + (recipe ? ' fc-composition' : '')}>
         <div className="fc-live">
-          {['AppShell', 'QueuePage'].includes(item.name) ? (
+          {['AppShell', 'QueuePage', 'PortalHome', 'NavigationSettings'].includes(item.name) ? (
             <ExampleViewport queueOnly={item.name === 'QueuePage'} title={story.label}>
               {preview}
             </ExampleViewport>

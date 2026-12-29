@@ -109,14 +109,15 @@ node "$H/page-gates.mjs" "$L" "$L/page-gates" final
 
 分析时同时展示原分数、补充项和首次通过轮次。每一项在 Chrome、Firefox、WebKit 都得到完整通过记录才算通过。未构建、找不到控件、未执行或超时都不能当作通过。旧页面使用原始选择器复核可见结构，具备新外框的页面还要验证调宽和展开后的定位。历史复核项不回写原评分。新增的快速键盘路径在 `kijun-splitview--read-only`、组件 `play` 和真实浏览器中维护，重点验证复用同一详情节点时，短记录切回长记录后立即按 Tab。
 
-服务端查询和变更审阅各自冻结题面、模拟服务、数据、依赖和量表，按同题同环境比较。
+服务端查询、变更审阅和门户设计稿各自冻结题面、模拟服务、数据、依赖和量表，按同题同环境比较。
 
 | 题目 | 固定资料 | 专项观察 |
 | --- | --- | --- |
 | `query` | [查询题](topics/query/brief.md) · [计分项](topics/query/topic.json) · [模拟服务](topics/query/service.ts) | 服务端总数、分页、筛选、排序、重试、清空还焦、响应乱序和窄屏 |
 | `review` | [审阅题](topics/review/brief.md) · [计分项](topics/review/topic.json) · [模拟服务](topics/review/service.ts) | 详情、编辑取消、错误定位、变更前后、切换、确认、回执和窄屏只读 |
+| `portal` | [门户题](topics/portal/brief.md) · [计分项](topics/portal/topic.json) · [模拟服务](topics/portal/service.ts) | 老项目里先出设计稿、首页类型的选择、导航分组与收起、单个系统出错、权限与外部系统、被嵌入时只留正文 |
 
-两题共用[操作限制](topics/constraints.md)。两次比较准备在不同的空目录里。优先使用当时冻结的起步包。缺少旧压缩包时，`SOURCE` 也可传入上一次试验目录，程序仅从指纹匹配的 `seed` 恢复起步工程并核对安装包，不引入任何参评项目的实现。以一项为例，在与上文相同的授权和隔离环境下运行。
+三题共用[操作限制](topics/constraints.md)。两次比较准备在不同的空目录里。优先使用当时冻结的起步包。缺少旧压缩包时，`SOURCE` 也可传入上一次试验目录，程序仅从指纹匹配的 `seed` 恢复起步工程并核对安装包，不引入任何参评项目的实现。以一项为例，在与上文相同的授权和隔离环境下运行。
 
 ```sh
 H="$PWD/benchmarks/agent-ui"
@@ -129,6 +130,16 @@ python3 -B "$H/evidence.py" "$LAB"
 python3 -B "$H/checkpoints.py" "$LAB"
 python3 -B "$H/grade_topic.py" "$LAB" final
 ```
+
+**门户题的场景。** 前几题都从空白工程开始，这一题的工程里已经有一套手写的旧页面，在 `topics/portal/seed/legacy/`，只读。需求只到设计稿，重点看三件事。
+
+- 是否用真实组件搭出能打开的页面，而不是照旧页面手写样式。
+- 首页是否选了 portal，而不是逐条处理的队列。
+- 同一页是否既能带完整外框打开，又能只留正文放进旧系统。
+
+`topic.json` 的 `open` 列出本题可以改的工程文件，目前只有 `kijun.json`。评分时核对它只增加了 `pages`，并且首页登记为 app 外框和 portal 内容。`page` 和 `scripts` 分别写明这两项和本题使用的命令。安装步骤不在本题范围，起步工程已经装好同版组件包。
+
+`node --test benchmarks/agent-ui/test_portal.mjs` 用维护者的[对照稿](topics/portal/control.tsx)核对测量脚本。对照稿要通过全部检查，再逐个引入典型错误，确认对应的检查会失败。它需要先构建，不启动模型。用 `KIJUN_ENGINE=firefox` 或 `webkit` 换引擎。对照稿等于答案，不放进参评工程。
 
 每题重放 8 个视口与主题组合、8 条交互路径。Chrome 逐稿计分，Firefox 和 WebKit 补测末稿，单列结果。`compare.py` 比较同题两次封稿的依赖、测试器、题面和引擎。题目之间不横向排名，也不将模拟服务约定变成通用 UI 规则。补充测试为 `python3 -B benchmarks/agent-ui/test_topics.py`。
 

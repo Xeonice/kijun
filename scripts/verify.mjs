@@ -35,7 +35,8 @@ assert.equal(
   'Product CSS was not synchronized',
 )
 for (const html of [intro, spec]) {
-  assert.doesNotMatch(html, /<(?:script|img|link)\b[^>]*\b(?:src|href)=["'](?:https?:|\/\/)/i)
+  // Case matters. <Link> in the source of an example is a component, not a resource of the page.
+  assert.doesNotMatch(html, /<(?:script|img|link)\b[^>]*\b(?:src|href)=["'](?:https?:|\/\/)/)
   assert.ok(html.includes('<html lang="zh-CN"'))
 }
 const { screens } = embedded.workbench

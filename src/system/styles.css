@@ -692,6 +692,13 @@ textarea.ah-control {
   outline-color: var(--ah-focus-inverse);
   outline-offset: -4px;
 }
+/* A size container has no width of its own, so a flex row or a grid that aligns to the start
+   would fold it. Without weight, so a width set by the application wins. */
+:where(.ah-split) {
+  width: -moz-available;
+  width: -webkit-fill-available;
+  width: stretch;
+}
 .ah-split {
   container: ah-split / inline-size;
   background: var(--ah-bg-canvas);

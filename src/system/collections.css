@@ -65,9 +65,34 @@
 .ah-virtual li + li {
   border-block-start: 1px solid var(--ah-border-subtle);
 }
-.ah-records li > div > div {
+.ah-records :is(li, li > a) > div > div {
   color: var(--ah-text-secondary);
   font-size: var(--ah-type-meta);
+}
+/* A record that opens its own page is one link. The underline marks its title. */
+.ah-records li[data-link] {
+  display: block;
+  padding-block: 0;
+}
+.ah-records li > a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ah-space-12);
+  min-height: var(--ah-space-40);
+  padding-block: var(--ah-space-8);
+  font-size: var(--ah-type-control);
+}
+.ah-records li > a > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ah-records li > a strong {
+  font-weight: inherit;
+}
+.ah-records li > a:hover strong {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .ah-virtual {
   overflow: auto;

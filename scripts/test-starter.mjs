@@ -3,6 +3,7 @@ import { verifyApplication } from './test-application.mjs'
 import { unzipSync } from 'fflate'
 import { execFileSync, spawnSync } from 'node:child_process'
 import {
+  copyFileSync,
   cpSync,
   existsSync,
   mkdirSync,
@@ -58,17 +59,7 @@ try {
   npm('run', 'verify')
   // A config that matched nothing would pass as well, so prove that both hook rules stop the run.
   const broken = join(folder, 'src/Broken.tsx')
-  writeFileSync(
-    broken,
-    `import { useEffect, useState } from 'react'
-export function Broken({ id, onOpen }: { id: string; onOpen: (id: string) => void }) {
-  useEffect(() => onOpen(id), [id])
-  if (!id) return null
-  const [note] = useState('')
-  return <p>{note}</p>
-}
-`,
-  )
+  copyFileSync('tests/fixtures/broken-hooks.tsx', broken)
   // Oxlint picks its text format from the environment, so read the JSON one.
   const lint = spawnSync('npm', ['run', '--silent', 'lint', '--', '--format=json'], opts)
   rmSync(broken)

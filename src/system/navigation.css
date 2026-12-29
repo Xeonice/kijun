@@ -38,6 +38,7 @@
 .ah-menu a {
   border-radius: var(--ah-radius-item);
   padding: var(--ah-space-6) var(--ah-space-12);
+  padding-inline-start: calc(var(--ah-space-12) + var(--kijun-menu-indent, 0px));
 }
 .ah-menu a > span:first-of-type {
   flex: 1;
@@ -50,13 +51,247 @@
   color: var(--ah-text-primary);
   font-weight: var(--ah-weight-semibold);
 }
-.ah-menu[data-direction='row'] a {
+/* A subtle count has the fill of the current row. */
+.ah-menu[data-direction='column'] a[aria-current]:not(.ah-menu-flyout *) .ah-badge > [role='status'] {
+  background: var(--ah-bg-surface);
+}
+/* Only the name gives way when the row is full. */
+.ah-menu :is(a, .ah-menu-caption, .ah-menu-toggle) > .ah-badge,
+.ah-menu a > svg {
+  flex: none;
+}
+.ah-menu[data-direction='row'] > a {
   border-radius: 0;
   border-block-end: 2px solid transparent;
 }
-.ah-menu[data-direction='row'] a[aria-current] {
+.ah-menu[data-direction='row'] > a[aria-current] {
   background: transparent;
   border-color: currentColor;
+}
+/* A mark that belongs to the name stays beside it. The space goes after both. */
+.ah-menu a:has(> .ah-menu-external) > span:first-of-type {
+  flex: 0 1 auto;
+}
+.ah-menu-external {
+  flex: none;
+  margin-inline-end: auto;
+  color: var(--ah-text-muted);
+}
+/* A group is a caption with the arrow of a folded queue group. */
+.ah-menu-caption,
+.ah-menu-heading {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  min-height: var(--ah-space-28);
+  padding: var(--ah-space-4) var(--ah-space-12);
+  font-size: var(--ah-type-caption);
+  font-weight: var(--ah-weight-medium);
+  line-height: 1.5;
+  color: var(--ah-text-muted);
+  overflow-wrap: anywhere;
+}
+.ah-menu-caption {
+  gap: 7px;
+  width: 100%;
+  border: 0;
+  border-radius: var(--ah-radius-item);
+  background: transparent;
+  font-family: inherit;
+  letter-spacing: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.ah-menu-caption > span:first-child {
+  min-width: 0;
+}
+.ah-menu-caption > svg {
+  flex: none;
+}
+.ah-menu-caption[aria-expanded='true'] > svg {
+  transform: rotate(90deg);
+}
+.ah-menu-caption:hover {
+  background: var(--ah-bg-hover);
+  color: var(--ah-text-primary);
+}
+.ah-menu-caption > .ah-badge {
+  margin-inline-start: auto;
+}
+/* Everything inside a group is a row. A page starts with its icon and a further group with the
+   arrow, like a folder in a tree. What that group holds starts one icon further in, below its
+   name. The rows keep their full width, so a filled row never gets shorter. */
+.ah-menu {
+  --kijun-menu-mark: 17px;
+  --kijun-menu-step: calc(var(--kijun-menu-mark) + var(--ah-space-8));
+}
+.ah-menu-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--ah-space-8);
+  width: 100%;
+  min-height: var(--ah-space-32);
+  padding: var(--ah-space-6) var(--ah-space-12);
+  padding-inline-start: calc(var(--ah-space-12) + var(--kijun-menu-indent, 0px));
+  border: 0;
+  border-radius: var(--ah-radius-item);
+  background: transparent;
+  color: var(--ah-text-secondary);
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.ah-menu-toggle:hover {
+  background: var(--ah-bg-hover);
+}
+.ah-menu .ah-menu-toggle > svg {
+  flex: none;
+  width: var(--kijun-menu-mark);
+  color: var(--ah-text-muted);
+}
+.ah-menu-toggle[aria-expanded='true'] > svg {
+  transform: rotate(90deg);
+}
+.ah-menu .ah-menu-toggle > span:first-of-type {
+  flex: 1;
+  min-width: 0;
+}
+.ah-menu-space {
+  flex: none;
+  width: var(--kijun-menu-mark);
+}
+.ah-menu-group,
+.ah-menu-branch {
+  min-width: 0;
+}
+.ah-menu[data-direction='column'] > .ah-menu-group,
+.ah-menu-children,
+.ah-menu-branch {
+  display: flex;
+  flex-direction: column;
+  gap: inherit;
+}
+.ah-menu-children {
+  --kijun-menu-indent: calc(var(--kijun-menu-depth, 0) * var(--kijun-menu-step));
+}
+/* 18px from the last page to the name of the next group. Folded groups move together. */
+.ah-menu:not([data-collapsed])[data-direction='column'] > * + .ah-menu-group {
+  margin-block-start: 11px;
+}
+.ah-menu:not([data-collapsed]) > .ah-menu-group[data-rows='false'] + .ah-menu-group {
+  margin-block-start: 0;
+}
+/* A page after the groups would read as part of the last one. */
+.ah-menu:not([data-collapsed])[data-direction='column'] > .ah-menu-group + a {
+  position: relative;
+  margin-block-start: 41px;
+}
+.ah-menu:not([data-collapsed])[data-direction='column'] > .ah-menu-group + a::before {
+  content: '';
+  position: absolute;
+  inset: -21px 10px auto;
+  height: 1px;
+  background: var(--ah-border-default);
+}
+/* The entry that opens the pages of a group in a popup. */
+.ah-menu-trigger {
+  display: flex;
+  align-items: center;
+  gap: var(--ah-space-8);
+  min-height: var(--ah-space-32);
+  padding: var(--ah-space-6) var(--ah-space-12);
+  border: 0;
+  border-radius: var(--ah-radius-item);
+  background: transparent;
+  color: var(--ah-text-secondary);
+  font: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+}
+.ah-menu-trigger:is(:hover, [aria-expanded='true']) {
+  background: var(--ah-bg-hover);
+}
+.ah-menu-trigger[aria-current] {
+  background: var(--ah-bg-selected);
+  color: var(--ah-text-primary);
+  font-weight: var(--ah-weight-semibold);
+}
+.ah-menu[data-direction='row'] .ah-menu-trigger {
+  border-radius: 0;
+  border-block-end: 2px solid transparent;
+}
+.ah-menu[data-direction='row'] .ah-menu-trigger[aria-current] {
+  background: transparent;
+  border-color: currentColor;
+}
+/* A rail shows one mark per place. A group adds a short name, because it opens a list. */
+.ah-menu[data-collapsed] {
+  gap: 3px;
+}
+.ah-menu[data-collapsed] > a {
+  justify-content: center;
+  min-height: 39px;
+  padding-inline: 0;
+}
+.ah-menu[data-collapsed] > a > :is(span, .ah-menu-external) {
+  display: none;
+}
+.ah-menu[data-collapsed] .ah-menu-group {
+  display: block;
+}
+.ah-menu[data-collapsed] .ah-menu-trigger {
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  width: 100%;
+  min-height: 54px;
+  padding: 0;
+}
+.ah-menu[data-collapsed] .ah-menu-trigger > span {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: var(--ah-type-micro);
+  letter-spacing: -0.04em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ah-menu[data-collapsed] :is(a, .ah-menu-trigger) > svg:not(.ah-menu-flyout *) {
+  flex: none;
+  width: 19px;
+  height: 19px;
+}
+/* The popup is the one of every dropdown. The rows hold links instead of actions. */
+.ah-menu-flyout.ah-dropdown[data-fixed] {
+  width: 222px;
+}
+.ah-menu .ah-menu-flyout {
+  --kijun-menu-step: calc(var(--kijun-menu-mark) + var(--ah-space-8));
+  gap: 0;
+}
+.ah-menu-flyout :is(a, .ah-menu-toggle) {
+  padding-inline-start: calc(var(--ah-space-12) + var(--kijun-menu-indent, 0px));
+}
+.ah-menu .ah-menu-flyout .ah-menu-toggle {
+  color: var(--ah-text-primary);
+}
+.ah-menu .ah-menu-flyout .ah-menu-toggle > svg {
+  /* The marks of a popup are as dark as the names. */
+  color: inherit;
+}
+@media (forced-colors: active) {
+  /* Forced colors drop the fill that marks the current entry. A frame on top moves nothing. */
+  .ah-menu :is(a, .ah-menu-trigger)[aria-current] {
+    position: relative;
+  }
+  .ah-menu :is(a, .ah-menu-trigger)[aria-current]::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: 2px solid Highlight;
+    border-radius: inherit;
+    pointer-events: none;
+  }
 }
 .ah-anchor [aria-current],
 .ah-anchor a:hover,
@@ -137,7 +372,7 @@
   min-width: min(9rem, calc(100vw - 16px));
   max-width: calc(100vw - 16px);
 }
-.ah-dropdown button {
+.ah-dropdown :is(button, a) {
   display: flex;
   align-items: center;
   gap: var(--ah-space-8);
@@ -149,7 +384,17 @@
   width: 100%;
   padding: var(--ah-space-6) var(--ah-space-12);
 }
+.ah-dropdown a,
+.ah-dropdown a[aria-current] {
+  background: transparent;
+  color: var(--ah-text-primary);
+  font-weight: inherit;
+}
+/* Only the name grows. An icon in its own span keeps its size. */
 .ah-dropdown button > span {
+  flex: none;
+}
+.ah-dropdown button > span:last-of-type {
   min-width: 0;
   flex: 1;
   overflow-wrap: anywhere;
@@ -162,9 +407,13 @@
   margin-top: var(--ah-space-4);
   border-top: 1px solid var(--ah-border-default);
 }
-.ah-dropdown button:is(:enabled:hover, :focus-visible) {
+.ah-dropdown :is(button:enabled, a):is(:hover, :focus-visible) {
   background: var(--ah-bg-selected);
   outline-offset: -2px;
+}
+/* A subtle count uses the fill of the highlighted row. */
+.ah-dropdown :is(a, .ah-menu-toggle):is(:hover, :focus-visible) .ah-badge > [role='status'] {
+  background: var(--ah-bg-surface);
 }
 .ah-dropdown button:disabled {
   color: var(--ah-text-muted);

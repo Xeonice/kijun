@@ -1,6 +1,6 @@
 # Kijun · 设计与实现快速规则
 
-正式版 3.5.0 适用于 Kijun 工作台、管理后台及使用同一账户与项目体系的相关产品。在收起的侧栏使用 `KijunMark`，在展开的侧栏与页头使用 `variant="wordmark"`，避免重复显示首字母。统一使用黑白灰主色和桌面分栏，保留表示状态与风险的语义色。界面使用简体中文，技术标识保留原文。React 项目使用 `@douglas-agent/kijun`。
+正式版 3.6.0 适用于 Kijun 工作台、管理后台及使用同一账户与项目体系的相关产品。在收起的侧栏使用 `KijunMark`，在展开的侧栏与页头使用 `variant="wordmark"`，避免重复显示首字母。统一使用黑白灰主色和桌面分栏，保留表示状态与风险的语义色。界面使用简体中文，技术标识保留原文。React 项目使用 `@douglas-agent/kijun`。
 
 设计评审从[图文规范](https://kijun.douglasdong.com/bundle/preview/spec.html#/design/introduce)进入。先看[设计价值观](https://kijun.douglasdong.com/bundle/preview/spec.html#/design/values)与[实践案例](https://kijun.douglasdong.com/bundle/preview/spec.html#/design/cases)，再对照[全局样式](https://kijun.douglasdong.com/bundle/preview/spec.html#/design/colors)、[设计模式](https://kijun.douglasdong.com/bundle/preview/spec.html#/design/overview)与[资源索引](https://kijun.douglasdong.com/bundle/preview/spec.html#/design/resources)。
 
@@ -17,11 +17,15 @@
 3. 查[组件清单](component-manifest.json)。只对 `kind=react` 使用同名导入。`pattern` 参考工作台实例组合，`contract` 依照约定实现并补状态测试。禁止推测未导出的 API。
 4. 核对[令牌目录](https://kijun.douglasdong.com/bundle/dist/catalog.json)。浅深主题都在同一 DOM 结构上切换。对设计要求有冲突时，定位规范章节和源码差异，先修正源头，再重新构建。
 
-**完整应用只在布局根挂一次 `AppShell`。** 它提供导航、调宽、顶栏、抽屉和跳至主内容。用 account 生成 `AccountMenu`。收起时展开开关在顶栏首位，展开后收起开关和字标同行。顶栏末端只显示 32px 头像，姓名和角色在菜单内。首页直接放 `QueuePage`，保留 19px 的唯一主标题、搜索、列表和独立详情滚动区。其他页的 `PageHeader` 标题为 23px。
+**完整应用只在布局根挂一次 `AppShell`。** 它提供导航、调宽、顶栏、抽屉和跳至主内容。用 account 生成 `AccountMenu`。收起时展开开关在顶栏首位，展开后收起开关和字标同行。顶栏末端只显示 32px 头像，姓名和角色在菜单内。首页先看用户进来要做什么。有一批对象要逐个处理时直接放 `QueuePage`，保留 19px 的唯一主标题、搜索、列表和独立详情滚动区。主要去往几个系统时做[门户首页](https://kijun.douglasdong.com/bundle/preview/spec.html#/design/portal)，先看整体是否正常时做概览。这两种首页和其他页用 `PageHeader`，标题为 23px。
+
+**导航写成一份数据。** 页面较多时按产品域分组，分组是小标题，点击只展开或收起。名称、图标、数量和权限的写法见[导航配置](https://kijun.douglasdong.com/bundle/preview/spec.html#/design/navigation-config)。被别的系统嵌入的页面给 `AppShell` 传 embedded，只留正文，见[没有导航的页面](https://kijun.douglasdong.com/bundle/preview/spec.html#/design/embedded)。
 
 用[组件选择表](docs/04-core-components.md)区分摘要列表、查询表格、详情、表单预览与审阅。嵌入式队列用 `SplitView`。完整分栏外不再包一层列网格。组件按语义令牌给出视觉和基础交互，数据、身份、权限及动作结果来自项目。
 
-写界面前用 `kijun preflight ui --page home --json` 查路由，未登记项目可用 `--frame app --content queue`。查 `kijun-appshell--default` 的 `selected.storyExample`，保留布局和真实可用的回调。按[预检步骤](docs/10-agent-implementation.md)在构建前核对源码和声明，随后用浏览器复核尺寸、主题、焦点和末行可达性。
+写界面前用 `kijun preflight ui --page home --json` 查路由。未登记时先选外框和内容，门户首页用 `--frame app --content portal`，队列首页用 `--frame app --content queue`。从返回的 `examples` 查 `selected.storyExample`，保留布局和真实可用的回调。按[预检步骤](docs/10-agent-implementation.md)在构建前核对源码和声明，随后用浏览器复核尺寸、主题、焦点和末行可达性。
+
+**只要设计稿时，也先安装组件包。** 用真实组件搭一个能打开的页面，数据写成虚构的。缺少的组件列出来，不自己画。步骤见[接入规范](docs/08-adoption-and-governance.md)的「先出设计稿」。
 
 ## Storybook 与阅读版
 

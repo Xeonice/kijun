@@ -5,6 +5,7 @@ import type { DocsContainerProps } from '@storybook/addon-docs/blocks'
 import '../src/system/styles.css'
 import './preview.css'
 import { exampleInputs, publicProps, structured } from '../stories/guidance'
+import { squeezedText } from './squeezed'
 
 const ComponentReference = lazy(() => import('./ComponentReference'))
 const Docs = lazy(() => import('./Docs'))
@@ -40,6 +41,10 @@ const preview: Preview = {
     if (url.searchParams.has('embed')) return
     url.searchParams.set('embed', 'true')
     window.history.replaceState(window.history.state, '', url)
+  },
+  afterEach({ canvasElement }) {
+    const squeezed = squeezedText(canvasElement)
+    if (squeezed.length) throw new Error('文字被挤成一列：' + squeezed.join('、'))
   },
   argTypesEnhancers: [
     ({ id, argTypes, parameters }) => {

@@ -1,7 +1,7 @@
 'use client'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { IconButton, EmptyState } from './core.js'
+import { IconButton, EmptyState, Link } from './core.js'
 import { useValue } from './shared.js'
 
 const dateKey = (date: Date) => date.toISOString().slice(0, 10)
@@ -142,8 +142,14 @@ export function Calendar({
 export type RecordListProps = {
   /** 集合名称。 */
   label: string
-  /** 传入对象标识、标题、可选说明和操作。 */
-  items: readonly { id: string; title: ReactNode; description?: ReactNode; action?: ReactNode }[]
+  /** 传入对象标识、标题、可选说明和操作。写了 href 时整行是一条链接，action 只放状态或时间。 */
+  items: readonly {
+    id: string
+    title: ReactNode
+    description?: ReactNode
+    action?: ReactNode
+    href?: string
+  }[]
   /** 没有记录时的提示与恢复入口。 */
   empty?: ReactNode
 }
@@ -152,15 +158,26 @@ export function RecordList({ label, items, empty }: RecordListProps) {
   if (!items.length) return empty ?? <EmptyState title={'暂无' + label} />
   return (
     <ul className="ah-kit ah-records" aria-label={label}>
-      {items.map((item) => (
-        <li key={item.id}>
-          <div>
-            <strong>{item.title}</strong>
-            {item.description && <div>{item.description}</div>}
-          </div>
-          {item.action}
-        </li>
-      ))}
+      {items.map((item) => {
+        const content = (
+          <>
+            <div>
+              <strong>{item.title}</strong>
+              {item.description && <div>{item.description}</div>}
+            </div>
+            {item.action}
+          </>
+        )
+        return item.href === undefined ? (
+          <li key={item.id}>{content}</li>
+        ) : (
+          <li key={item.id} data-link>
+            <Link variant="block" href={item.href}>
+              {content}
+            </Link>
+          </li>
+        )
+      })}
     </ul>
   )
 }

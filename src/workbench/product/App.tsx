@@ -1,5 +1,5 @@
 import { Icon, Button, Dialog, CommandSearch, Link, Message, Switch } from '@douglas-agent/kijun'
-import { useState, useEffect, useLayoutEffect, useRef } from 'react'
+import { useState, useEffect, useEffectEvent, useLayoutEffect, useRef } from 'react'
 import { IconButton } from '../ui'
 import { type Scope } from '../data'
 import { Product } from '../workspace/Frame'
@@ -78,6 +78,8 @@ function sample(snapshot: Snapshot) {
   return data
 }
 export function App({ snapshot }: { snapshot?: Snapshot } = {}) {
+  // Storybook and the guide always pass a snapshot, the standalone app never does.
+  const embedded = !!snapshot
   const previousView = useRef<string | null>(null)
   const initialActor = useRef(snapshot?.actor ?? 'Douglas')
   const [drafts] = useState(() => (snapshot ? new Map<string, string>() : undefined))
@@ -99,9 +101,10 @@ export function App({ snapshot }: { snapshot?: Snapshot } = {}) {
     snapshot ? (snapshot.dismissOnBackdrop ?? true) : read(storage + 'backdrop') !== 'off',
   )
   // Apply the click immediately. Storybook can deliver the updated arguments a frame later.
+  const backdropArg = snapshot && (snapshot.dismissOnBackdrop ?? true)
   useLayoutEffect(() => {
-    if (snapshot) setDismissOnBackdrop(snapshot.dismissOnBackdrop ?? true)
-  }, [snapshot?.dismissOnBackdrop])
+    if (backdropArg !== undefined) setDismissOnBackdrop(backdropArg)
+  }, [backdropArg])
   const [resetCount, countReset] = useState(0)
   const [persist, setPersist] = useState(true)
   const timer = useRef<number>(0)
@@ -116,12 +119,14 @@ export function App({ snapshot }: { snapshot?: Snapshot } = {}) {
   }, [scope, db.actor, resetCount])
   // Read older list bookmarks once without propagating free text into further history entries.
   useLayoutEffect(() => {
-    if (snapshot || params.has('q') || !['tasks', 'routes', 'audit'].includes(directoryPage)) return
+    const { page, scope, id, params } = route
+    const list = parent[page] ?? page
+    if (embedded || params.has('q') || !['tasks', 'routes', 'audit'].includes(list)) return
     const legacy = new URLSearchParams(location.hash.split('?')[1]).get('q')
     if (legacy === null) return
-    remember({ query: legacy, selected: undefined })
+    setDirectories((views) => ({ ...views, [list]: { ...views[list], query: legacy, selected: undefined } }))
     history.replaceState(history.state, '', href(scope, page, id, Object.fromEntries(params)))
-  }, [route])
+  }, [route, embedded])
   const admin = adminPage(page),
     write = canWrite(db.actor)
   const notify = (s: string) => {
@@ -164,9 +169,12 @@ export function App({ snapshot }: { snapshot?: Snapshot } = {}) {
     setDB((old) => ({ ...old, actor }))
     notify('已切换为 ' + actor + ' · ' + people[actor].role)
   }
+  // Only a new argument switches the actor. A local switch reaches the arguments a frame later.
+  const actorArg = snapshot?.actor
+  const followActor = useEffectEvent(switchActor)
   useLayoutEffect(() => {
-    if (snapshot?.actor) switchActor(snapshot.actor)
-  }, [snapshot?.actor])
+    if (actorArg) followActor(actorArg)
+  }, [actorArg])
   const toggle = () => {
     setDark(!dark)
     const theme = dark ? 'light' : 'dark'
@@ -210,13 +218,13 @@ export function App({ snapshot }: { snapshot?: Snapshot } = {}) {
     })
   }
   useEffect(() => {
-    if (!snapshot) setPersist(save(key, JSON.stringify(db)))
-  }, [db])
+    if (!embedded) setPersist(save(key, JSON.stringify(db)))
+  }, [db, embedded])
   useLayoutEffect(() => {
     document.documentElement.dataset.theme = dark ? 'dark' : 'light'
   }, [dark])
   useEffect(() => {
-    if (snapshot) {
+    if (embedded) {
       // Keep product links inside the canvas. The surrounding Storybook owns the URL.
       const onLink = (event: MouseEvent) => {
         if (event.defaultPrevented || !(event.target instanceof Element)) return
@@ -239,17 +247,17 @@ export function App({ snapshot }: { snapshot?: Snapshot } = {}) {
     }
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
-  }, [])
+  }, [embedded])
   useLayoutEffect(() => {
-    if (!snapshot) document.title = 'Kijun · ' + names[page]
+    if (!embedded) document.title = 'Kijun · ' + names[page]
     const next = [page, id, scope].join(':')
     const changed = previousView.current !== null && previousView.current !== next
     previousView.current = next
-    if (!changed && snapshot) return
+    if (!changed && embedded) return
     window.scrollTo(0, 0)
     if (!document.querySelector('dialog[open]'))
       document.querySelector<HTMLElement>('main')?.focus({ preventScroll: true })
-  }, [page, id, scope])
+  }, [page, id, scope, embedded])
   useLayoutEffect(() => {
     const mutated = previousDB.current !== db
     previousDB.current = db

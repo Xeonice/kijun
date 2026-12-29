@@ -31,7 +31,7 @@ npx --no-install kijun check src --json
 
 模板已安装 Playwright 和 axe-core。根目录的 `kijun.browser.mjs` 对应本项目的五条示例任务与四个业务故事。开发新页面时，按业务替换入口、队列、状态词和 Story ID，保留原页面的回归测试。只加载经过审查的本地配置。
 
-先用 `npx --no-install kijun preflight ui --layout queue --json` 查看布局与交互计划。模板使用 `page`，`npm run preflight` 会在构建前用 `--project --config kijun.browser.mjs` 静态检查源码和验收声明。单页可选 `standalone`，完整首页可选 `shell`，同步调整项目脚本与布局选择器。详见[预检手册](.agents/skills/kijun-design/references/preflight.md)。
+先用 `npx --no-install kijun preflight ui --frame hosted --content queue --json` 查看布局与交互计划。模板使用 `page`，`npm run preflight` 会在构建前用 `--project --config kijun.browser.mjs` 静态检查源码和验收声明。换成别的页面时先选外框和内容，门户首页用 `--frame app --content portal`，独立单页用 `--frame standalone --content custom`，同步调整项目脚本与布局选择器。详见[预检手册](.agents/skills/kijun-design/references/preflight.md)。
 
 设计系统统一基础视觉和交互。`scenarios` 由项目命名，`checkStory` 可选。项目数据、状态机和权限由团队独立验证，保留现有项目断言与测试。
 

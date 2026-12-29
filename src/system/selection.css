@@ -70,7 +70,7 @@
   cursor: pointer;
   padding-inline-end: var(--ah-space-6);
 }
-.ah-tree li > div > span {
+.ah-tree li > div > span:first-child {
   display: grid;
   place-items: center;
   flex: 0 0 var(--ah-space-28);
@@ -85,6 +85,47 @@
 }
 .ah-tree li[aria-disabled='true'] > div {
   color: var(--ah-text-muted);
+}
+.ah-tree li > div > svg {
+  flex: none;
+}
+/* Icons stay behind the names, like those of the main navigation. */
+.ah-tree li:not([aria-selected='true']) > div > [data-ah-icon] {
+  color: var(--ah-text-muted);
+}
+.ah-tree li > div > small {
+  flex: none;
+  max-width: 50%;
+  margin-inline: auto var(--ah-space-6);
+  font-size: var(--ah-type-caption);
+  font-weight: var(--ah-weight-regular);
+  color: var(--ah-text-muted);
+}
+/* A tree that shows its choice in a panel marks the row like a queue does. */
+.ah-tree[data-controls] li[aria-selected='true'] > div {
+  position: relative;
+  background: var(--ah-queue-selected-bg);
+  color: var(--ah-queue-selected-fg);
+  box-shadow: var(--ah-queue-selected-shadow);
+}
+.ah-tree[data-controls] li[aria-selected='true'] > div::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  height: min(28px, 65%);
+  width: var(--ah-queue-active-bar);
+  border-radius: var(--ah-radius-pill);
+  background: var(--ah-accent-mark);
+}
+.ah-tree[data-controls] li[aria-selected='true'] > div > small {
+  color: var(--ah-text-secondary);
+}
+@media (forced-colors: active) {
+  .ah-tree[data-controls] li[aria-selected='true'] > div {
+    border: 2px solid Highlight;
+  }
 }
 .ah-tree li:focus-visible {
   outline: none;

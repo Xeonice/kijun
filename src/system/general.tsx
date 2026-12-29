@@ -2,6 +2,7 @@
 import type { ComponentType, ReactNode, SVGProps } from 'react'
 import {
   Activity,
+  ArrowDown,
   ArrowLeft,
   ArrowLeftRight,
   ArrowRight,
@@ -35,6 +36,7 @@ import {
   FileClock,
   FileSearch,
   FileText,
+  Folder,
   GitBranch,
   GitPullRequestArrow,
   Globe,
@@ -42,6 +44,7 @@ import {
   History,
   House,
   Inbox,
+  KeyRound,
   Layers,
   LayoutGrid,
   Link,
@@ -71,6 +74,7 @@ import {
   Sun,
   TestTubeDiagonal,
   Timer,
+  Users,
   Waypoints,
   X,
 } from 'lucide-react'
@@ -85,6 +89,7 @@ function glyphs<K extends string>(
 }
 const symbols = glyphs({
   Activity,
+  ArrowDown,
   ArrowLeft,
   ArrowLeftRight,
   ArrowRight,
@@ -118,6 +123,7 @@ const symbols = glyphs({
   FileClock,
   FileSearch,
   FileText,
+  Folder,
   GitBranch,
   GitPullRequestArrow,
   Globe,
@@ -125,6 +131,7 @@ const symbols = glyphs({
   History,
   House,
   Inbox,
+  KeyRound,
   Layers,
   LayoutGrid,
   Link,
@@ -154,6 +161,7 @@ const symbols = glyphs({
   Sun,
   TestTubeDiagonal,
   Timer,
+  Users,
   Waypoints,
   X,
 })

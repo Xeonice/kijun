@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync, renameSync, copyFileSync, mkdirSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import assert from 'node:assert/strict'
+import { hostingCode } from './test-navigation.mjs'
 
 // After the original downloaded inbox has passed, make a separate application
 // using only files and Storybook snippets from that installed package.
@@ -19,6 +20,31 @@ export function verifyApplication(folder, cli, npm) {
   assert.match(source, /export default function Example/)
   assert.match(source, /import '@douglas-agent\/kijun\/kijun.css'/)
   writeFileSync(from('src/Application.tsx'), source)
+  // The same build also serves the page that another system shows in a frame, copied from docs/03.
+  const [host, guest] = hostingCode(from('node_modules/@douglas-agent/kijun'))
+  writeFileSync(from('src/QualityCenter.tsx'), guest)
+  writeFileSync(
+    from('src/main.tsx'),
+    "import { QualityCenter } from './QualityCenter'\n" +
+      readFileSync(from('src/main.tsx'), 'utf8').replace(
+        '<Application />',
+        "new URLSearchParams(location.search).has('embedded') ? <QualityCenter /> : <Application />",
+      ),
+  )
+  writeFileSync(
+    from('kijun.report.mjs'),
+    `export default {
+      profile: 'page',
+      ready: 'h1',
+      stories: ['workspace-application--home'],
+      play: ['workspace-application--home'],
+      scenarios: {
+        async onlyContent({ page, check }) {
+          check((await page.getByRole('navigation').count()) === 0, '内嵌页面不应显示导航')
+        },
+      },
+    }`,
+  )
   const config = JSON.parse(readFileSync(from('kijun.json')))
   config.pages = {
     home: {
@@ -28,6 +54,14 @@ export function verifyApplication(folder, cli, npm) {
       content: 'queue',
       capabilities: { account: true, project: true },
       config: 'kijun.application.mjs',
+    },
+    report: {
+      entry: 'src/QualityCenter.tsx',
+      root: 'src/main.tsx',
+      frame: 'embedded',
+      content: 'custom',
+      route: '/?embedded=1',
+      config: 'kijun.report.mjs',
     },
   }
   writeFileSync(from('kijun.json'), JSON.stringify(config, null, 2))
@@ -66,22 +100,35 @@ export function verifyApplication(folder, cli, npm) {
     }
   }
   assert.ok(copies >= components.length)
+  writeFileSync(join(files, 'ReportsPage.tsx'), host)
   cli('check', 'src')
   npm('run', 'typecheck')
   npm('run', 'build')
   npm('run', 'build:storybook')
   mkdirSync(from('test-results'), { recursive: true })
   const paths = () => readdirSync(from('test-results')).filter((n) => n.startsWith('kijun-browser-'))
-  const before = new Set(paths())
-  npm('run', 'test:browser', '--', '--page', 'home')
-  const after = paths().filter((n) => !before.has(n))
-  assert.equal(after.length, 1)
-  const report = JSON.parse(readFileSync(from('test-results', after[0], 'report.json')))
-  assert.ok(report.ok)
-  for (const { name } of report.engines) {
-    const screens = report.checks.filter((r) => r.engine === name && r.kind === 'screen')
+  const accept = (page) => {
+    const before = new Set(paths())
+    npm('run', 'test:browser', '--', '--page', page)
+    const after = paths().filter((n) => !before.has(n))
+    assert.equal(after.length, 1)
+    const report = JSON.parse(readFileSync(from('test-results', after[0], 'report.json')))
+    assert.ok(report.ok)
+    return report
+  }
+  const probesOf = (report, engine) => {
+    const screens = report.checks.filter((r) => r.engine === engine && r.kind === 'screen')
     assert.equal(screens.length, 20)
-    const details = screens.flatMap((r) => r.probes)
+    return screens.flatMap((r) => r.probes)
+  }
+  const embedded = accept('report')
+  for (const { name } of embedded.engines) {
+    const frames = probesOf(embedded, name).filter((r) => r.id === 'embedded-frame' && r.ok)
+    assert.equal(frames.length, 20)
+  }
+  const report = accept('home')
+  for (const { name } of report.engines) {
+    const details = probesOf(report, name)
     for (const [id, state, count] of [
       ['account-menu', 'opened', 4],
       ['app-toggle', 'resized', 2],
@@ -92,10 +139,10 @@ export function verifyApplication(folder, cli, npm) {
     }
   }
   console.log(
-    'Kijun · installed AppShell, registered home, ' +
+    'Kijun · installed AppShell, registered home and embedded page, ' +
       copies +
       ' copied examples · ' +
-      report.passed +
+      (report.passed + embedded.passed) +
       ' browser checks',
   )
 }

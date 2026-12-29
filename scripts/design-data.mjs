@@ -4,8 +4,12 @@ import { readFile } from 'node:fs/promises'
 const lower = (value) => String(value).toLocaleLowerCase('en-US')
 const read = async (name) =>
   JSON.parse(await readFile(new URL('../dist/' + name + '.json', import.meta.url), 'utf8'))
-const usage = [
-  'kijun preflight ui --layout standalone|queue|shell [--project] [--config kijun.browser.mjs] [--json]    规划或静态预检视觉、基础交互及验收配置',
+const usage = ({ frames, contents }) => [
+  'kijun preflight ui --frame ' +
+    Object.keys(frames).join('|') +
+    ' --content ' +
+    Object.keys(contents).join('|') +
+    ' [--project] [--config kijun.browser.mjs] [--json]    规划或静态预检视觉、基础交互及验收配置，登记过的页面改用 --page id',
   'kijun browser [--init] [--engine chromium|firefox|webkit|all] [--record] [--json]    本地构建的双主题、交互与 Storybook 验收',
   'kijun skill [--dry-run]    安装当前包的项目级 Kijun Design Skill，保留已有修改',
   'kijun feedback <Story ID 或规范路径>    输出反馈 JSON 草稿到标准输出',
@@ -43,7 +47,8 @@ export function lookupDesign({ db, catalog }, command, query = '') {
     id: storyIds[0] || docsId,
   }))
   if (command === 'list') return { ...summary, pages: db.pages, items: list }
-  if (!command || command === '--help' || command === 'help' || command === '-h') return { ...summary, usage }
+  if (!command || command === '--help' || command === 'help' || command === '-h')
+    return { ...summary, usage: usage(db.pageContracts) }
   if (!query) throw Error('请输入查询条件。使用 kijun --help 查看示例。')
   if (command === 'token') {
     const exact = tokenMap.get(key) || tokenMap.get('--ah-' + key)

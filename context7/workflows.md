@@ -2,13 +2,47 @@
 
 Use the local version of @douglas-agent/kijun for implementation. The public docs cover shared behavior. Product-specific permissions, private rules and real transactions belong in the host application.
 
+## Choose the home page before the layout
+
+Decide what people do first when they open the application. If they mostly go on to other systems, build a portal home with PageHeader and one Card per system, and choose the content value portal. If they check whether everything is healthy, build an overview with PageHeader and a few metrics, and choose custom. Use QueuePage and the content value queue only when a batch of items is handled one by one. See compose--portal-home.
+
+```sh
+npx --no-install kijun show design/portal --json
+npx --no-install kijun preflight ui --frame app --content portal --json
+npx --no-install kijun show compose--portal-home --json
+```
+
+A request for a design draft also starts with installing the package. Build a page that opens in the browser from real components and synthetic data. Cover the normal, empty and failed states. List missing components instead of drawing replacements.
+
+## Group the navigation and let administrators configure it
+
+Pass navigation to AppShell as data. An item is a page with label, href and icon, or a group with label, icon and children. A group is a caption that only expands and collapses. It never navigates, so put an overview page first among its children. A group may hold one more level of groups. Such a group is a row like the pages next to it, with the arrow in the icon place. Its pages start one step further in, it is open by default and it folds on its own. Keep a system with a single entry as a plain page. Several groups can stay open. A closed group keeps the row of the current page visible. In the collapsed rail a group opens a flyout on click. Escape closes it and returns focus.
+
+Pass currentHref to mark the current page and open its group. Set hidden on entries that a person may not use. Hidden entries only change what is displayed, so the service must still check permissions. Set external on links that open in a new tab. Let administrators edit pages and groups with the pattern compose--navigation-settings. Store order, labels and icons as data and validate addresses before saving.
+
+```sh
+npx --no-install kijun show design/navigation-config --json
+npx --no-install kijun show kijun-appshell--nested --json
+npx --no-install kijun show compose--navigation-settings --json
+```
+
+## Show a page inside another system without its own navigation
+
+When another system loads a whole page through an iframe or a micro frontend, choose the embedded frame and pass embedded to AppShell. Only the content is rendered. The outer system provides navigation, header and account. Decide before the first render from an explicit URL flag such as ?embedded=1, not from the window size. The same page keeps its full frame when it is opened on its own. In the outer page pass flush to AppShell while the iframe is shown, so that it fills the area below the header and scrolls inside. Give the iframe a title. Let the inner page call postMessage when it is ready and show a loading state until then. Report a failure when no message arrives in time, because the load event also fires for error pages and refused frames. Pass the theme in the URL, browsers do not hand it to the inner page. The packaged docs/03-layout-and-dashboard-shell.md contains complete code for both sides. Register both addresses in kijun.json when a page serves both modes.
+
+```sh
+npx --no-install kijun show design/embedded --json
+npx --no-install kijun show kijun-appshell--embedded --json
+npx --no-install kijun show kijun-appshell--hosting --json
+```
+
 ## Select the frame and content independently
 
 For an application root use one AppShell. In the collapsed navigation a project without an icon uses its initial. Give projects with the same initial distinct icons. Supply navigation and the actual project, workspace, environment and capabilities. Passing account creates AccountMenu. In a collapsed desktop shell the first header action is expand. In an expanded shell the collapse action sits beside the wordmark. Both buttons are 32px with a 12px inset. Keep a single 32px avatar at the end of the header. The menu contains the name, role and available actions. Enter opens it and Escape restores focus.
 
 Use a short, recognizable environment label such as PROD or STAGING. At 320 and 390 CSS pixels, check that the last glyph fits inside its own badge when the project selector is present. When an app supports manual themes, a system preference change must leave a user's explicit choice intact.
 
-A queue home places QueuePage directly inside AppShell. Keep the document body margin at zero. The 19px title, search and list have independent layout from the detail scroller. Use scopeKey and value for identity. A new object starts at the top, a refresh of the same object keeps its position and an explicit matching position can target an anchor. Avoid an extra grid or second split. For an embedded queue choose hosted and SplitView. An independent page uses standalone.
+A queue home places QueuePage directly inside AppShell. Keep the document body margin at zero. The 19px title, search and list have independent layout from the detail scroller. Use scopeKey and value for identity. A new object starts at the top, a refresh of the same object keeps its position and an explicit matching position can target an anchor. Avoid an extra grid or second split. For an embedded queue choose hosted and SplitView. A whole page inside another system uses embedded. An independent page uses standalone.
 
 In a desktop QueuePage let the detail panel handle vertical scrolling. Check the last log line is actually visible after PageDown or End. Do not add an inner vertical scroller. If supplied, queue.statuses is an array of visible short labels, not selectors.
 
@@ -32,7 +66,7 @@ npx --no-install kijun show kijun-accountmenu--opened --json
 npx --no-install kijun show kijun-querytable--remote --json
 ```
 
-Register reviewed entries in kijun.json pages with entry, optional root, frame, content, capabilities, config and local route. Content can be queue, records, queryTable, detail, formPreview, review or custom. Inspect each installed release with kijun preflight ui --page home --project --json. Build both targets and run kijun browser --page home --engine all --record. For full queues test two selectable items and long scrollable evidence at 951px and 1024px. Switch from short to long detail without replacing its root. Press Tab immediately and confirm focus reaches the scrolling panel. On Shift+Tab, End and Home, check the entire focused row inside its list, including a partially visible last row. Scope repeated names to their header, panel or dialog. Review measured probes for title, focus, responsive drawer and account. Missing evidence is not a pass. A project without a registry can declare frame and content in its trusted local browser config. Do not write fake region markers or duplicate layout grids.
+Register reviewed entries in kijun.json pages with entry, optional root, frame, content, capabilities, config and local route. Frame can be app, embedded, hosted or standalone. Content can be queue, records, queryTable, detail, formPreview, review, portal or custom. Inspect each installed release with kijun preflight ui --page home --project --json. Build both targets and run kijun browser --page home --engine all --record. For full queues test two selectable items and long scrollable evidence at 951px and 1024px. Switch from short to long detail without replacing its root. Press Tab immediately and confirm focus reaches the scrolling panel. On Shift+Tab, End and Home, check the entire focused row inside its list, including a partially visible last row. Scope repeated names to their header, panel or dialog. Review measured probes for title, focus, responsive drawer and account. Missing evidence is not a pass. A project without a registry can declare frame and content in its trusted local browser config. Do not write fake region markers or duplicate layout grids.
 
 Flex accepts numeric gap values of 0, 4, 8, 12, 16, 20, 24 and 32. The installed preflight reports unsupported literal gap values against the current API for Flex, Grid, Masonry and Space. Run kijun check and the project type checker after the first edit. A dynamic spread can override a literal, so verify the final rendered value too. The Flex cross axis defaults to center. For a vertical stack, set align to start for a heading with supporting text or stretch for full-width fields. Rows wrap by default. Vertical stacks stay in one column unless wrap is set, so cards keep their natural height.
 
@@ -57,10 +91,10 @@ npx --no-install kijun show kijun-dialog--draft --json
 
 ## Plan visual and interaction checks before coding
 
-Use the installed Kijun UI preflight. Choose standalone for a form or detail, queue for an embedded queue, or shell for the full rail and header layout. The plan lists visual checks, interaction checks, selectors and local Storybook references. It does not execute project code or certify a running page.
+Use the installed Kijun UI preflight. Choose the frame and the content first. The older --layout values standalone, queue and shell still work. The plan lists visual checks, interaction checks, selectors and local Storybook references. It does not execute project code or certify a running page.
 
 ```sh
-npx --no-install kijun preflight ui --layout queue --json
+npx --no-install kijun preflight ui --frame app --content portal --json
 npx --no-install kijun show design/layout --json
 npx --no-install kijun show kijun-queue--keyboard --json
 npx --no-install kijun show kijun-drawer--navigation --json
@@ -68,10 +102,10 @@ npx --no-install kijun show kijun-drawer--navigation --json
 
 ## Check design tokens, controls and test declarations before building
 
-Use --project to run the same source checks as kijun check. Use --config to parse the reviewed local configuration without running it. Combining both checks reports source locations and declaration paths. The starter runs npm run preflight before building the app and Storybook.
+Use --project to run the same source checks as kijun check. Use --config to parse the reviewed local configuration without running it. A registered page already names its configuration. Without a registry pass --frame, --content and --config instead of --page. Combining both checks reports source locations and declaration paths. The starter runs npm run preflight before building the app and Storybook.
 
 ```sh
-npx --no-install kijun preflight ui --layout queue --project --config kijun.browser.mjs --json
+npx --no-install kijun preflight ui --page home --project --json
 npx --no-install kijun check --json
 npx --no-install kijun token queue-selected --json
 ```

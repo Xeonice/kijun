@@ -23,11 +23,15 @@ export const isExplicit = (obj) =>
   record(obj) && ['frame', 'content', 'capabilities'].some((key) => Object.hasOwn(obj, key))
 export const routeOK = (path) => typeof path === 'string' && /^\/(?!\/)/.test(path) && !/[\s\\]/.test(path)
 export const contractFields = ['frame', 'content', 'capabilities', 'route']
+// AppShell renders a complete app and a page that another system loads. In a hosted or standalone
+// page there is no shell to rely on.
+export const usesShell = (frame) => contracts.frames[frame] === 'AppShell'
 export function contractErrors(obj, route = false) {
   const errors = []
   const fail = (path, message) => errors.push({ path, message })
   if (!record(obj)) return [{ path: 'page', message: '请声明页面外框和内容' }]
-  if (!Object.hasOwn(contracts.frames, obj.frame)) fail('frame', '请选择 app、hosted 或 standalone')
+  if (!Object.hasOwn(contracts.frames, obj.frame))
+    fail('frame', '请选择 ' + Object.keys(contracts.frames).join('、'))
   if (!Object.hasOwn(contracts.contents, obj.content))
     fail('content', '请选择 ' + Object.keys(contracts.contents).join('、'))
   if ('route' in obj && !routeOK(obj.route)) fail('route', '请使用以单个 / 开头的本地路径，例如 /#/records')
@@ -37,6 +41,8 @@ export function contractErrors(obj, route = false) {
       for (const [key, val] of Object.entries(obj.capabilities)) {
         if (!Object.hasOwn(contracts.capabilities, key) || typeof val !== 'boolean')
           fail('capabilities.' + key, '请使用已知能力和布尔值')
+        else if (obj.frame === 'embedded' && val)
+          fail('capabilities.' + key, '内嵌页面不显示这项，由外层系统提供')
         else if (obj.frame !== 'app' && key !== 'account' && val)
           fail('capabilities.' + key, '仅由完整应用外框提供')
       }
@@ -92,13 +98,15 @@ export function resolvePage(input) {
   const capabilities = { account: frame === 'app', ...base.capabilities }
   const required = [
     contracts.frames[frame],
-    content === 'queue' && frame !== 'app' ? 'SplitView' : contracts.contents[content],
+    content === 'queue' && !usesShell(frame) ? 'SplitView' : contracts.contents[content],
   ].filter(Boolean)
   const checks = new Set(required)
   if (capabilities.account) checks.add('AccountMenu')
-  if (frame === 'app' && content !== 'queue' && content !== 'custom') checks.add('PageHeader')
+  if (usesShell(frame) && content !== 'queue' && content !== 'custom') checks.add('PageHeader')
   const rules = Object.fromEntries(
-    Object.entries(contracts.rules).filter(([, rule]) => checks.has(rule.component)),
+    Object.entries(contracts.rules).filter(
+      ([, rule]) => checks.has(rule.component) && (!rule.frame || rule.frame === frame),
+    ),
   )
   return {
     frame,

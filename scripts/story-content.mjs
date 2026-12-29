@@ -103,6 +103,8 @@ for (const [kind, title, intro] of [
     'flow--stale-change': '基线已过期',
     'flow--read-only': '观察者身份',
     'flow--refuse-request': '拒绝请求与回执',
+    'compose--portal-home-failed': '待办没有取到',
+    'compose--navigation-entry': '编辑导航入口',
   }
   const sections = components
     .filter((c) => c.kind === kind)

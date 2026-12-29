@@ -6,7 +6,7 @@
 
 ## 页面如何组合
 
-工作台用 `AppShell` 生成项目上下文和账户入口，首页直接呈现 `QueuePage`。任务列表用 `PageHeader` 与 `RecordBrowser`，运行详情用 `DetailLayout`。新建任务时在 `FormPreviewLayout` 内同步只读预览。待审批任务用 `ReviewLayout`，在可用动作之前提供完整的 `EvidenceBlock`。任务切换、可用动作和写入结果以项目状态为准。
+工作台用 `AppShell` 生成项目上下文和账户入口。待审批和异常的任务要逐个处理，所以首页直接呈现 `QueuePage`。任务列表用 `PageHeader` 与 `RecordBrowser`，运行详情用 `DetailLayout`。新建任务时在 `FormPreviewLayout` 内同步只读预览。待审批任务用 `ReviewLayout`，在可用动作之前提供完整的 `EvidenceBlock`。任务切换、可用动作和写入结果以项目状态为准。
 
 ## 创建任务与确认计划
 

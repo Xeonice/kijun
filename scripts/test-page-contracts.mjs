@@ -15,6 +15,7 @@ import {
   resizeFrame,
 } from './browser/page.mjs'
 import { measure, settle } from './browser/inspect.mjs'
+import { verifyHosting, verifyNavigation, verifyNavigationData } from './test-navigation.mjs'
 import { verifyCounterexamples } from './test-page-counterexamples.mjs'
 const scenes = JSON.parse(readFileSync('src/workbench/product/scenes.json', 'utf8'))
 const allWidths = [1440, 1280, 1024, 951, 950, 801, 800, 540, 390, 320]
@@ -490,6 +491,9 @@ export async function verifyContracts(browser, url, dir) {
   await verifyVerticalStack(browser, url)
   await verifySearchRow(browser, url)
   await verifyQueueFocus(browser, url)
+  await verifyNavigation(browser)
+  await verifyNavigationData(browser)
+  await verifyHosting(browser)
   await verifyCounterexamples(browser, url)
   const checks = [],
     failures = []

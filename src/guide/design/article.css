@@ -427,8 +427,13 @@
     padding: 22px 18px 48px;
   }
   .fd-heading {
+    /* The actions move below a title that would otherwise break. */
+    flex-wrap: wrap;
     gap: 8px;
     padding-bottom: 14px;
+  }
+  .fd-feedback-actions {
+    margin-inline-start: auto;
   }
   .fd-heading h1 {
     font-size: 27px;

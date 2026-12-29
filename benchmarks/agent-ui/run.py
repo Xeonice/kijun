@@ -92,6 +92,11 @@ def observe_files(root, previous, checkpoint):
     return current, changed
 
 
+def protected(files, p):
+    """A topic can open single scaffold files, such as the page registry. The rest stays read-only."""
+    return {name: value for name, value in files.items() if name not in p.get("open", ())}
+
+
 def fingerprint(items):
     return SHA(json.dumps(items, sort_keys=True).encode())
 
@@ -268,7 +273,7 @@ def prepare(lab, archive, private):
     for k, root in roots.items():
         others = [v for v in Path("/private/tmp").glob("kj-app.*") if v != root]
         locked = (
-            [root / x for x in common]
+            [root / x for x in protected(common, p)]
             + [root / n for n in READONLY]
             + [root / "node_modules/@douglas-agent/kijun"]
         )
@@ -456,10 +461,11 @@ def execute(lab, k):
     meta, rt = load(lab / "freeze.json"), load(lab / "runtime.json")
     root, runtime, node = Path(rt["roots"][k]), Path(rt["runtime"]), Path(rt["node"])
     fixed = runtime / "agy"
-    before = tracked = hashes(lab / "seed")
+    before = hashes(lab / "seed")
+    tracked = protected(before, p)
     previous = lab / "seed"
     profile = runtime / (k + ".sb")
-    assert meta["seed"] == fingerprint(tracked)
+    assert meta["seed"] == fingerprint(before)
     assert load(lab / "isolation.json")[k]["profile"] == digest(profile)
     env = dict(
         HOME=str(Path.home()),

@@ -1,18 +1,20 @@
 # 10 让 Coding Agent 遵循设计系统
 
-Kijun 约束基础视觉与交互。业务状态机、身份与权限、时效、写入结果由项目独立定义和测试。每次实现都留下可以重放的 Story ID。入口文件为仓库的 [AGENTS.md](../AGENTS.md)。业务项目用 `npm install --save-exact @douglas-agent/kijun@3.5.0` 安装同版本组件包后，在应用根目录执行 `npx --no-install kijun init src`。命令将[消费方规则](../examples/AGENTS.md)附加到项目已有的 `AGENTS.md`。如果 Agent 读取其他项目规则入口，在原入口要求先读取本项目 `AGENTS.md`。业务权限和原有测试要求继续生效。
+Kijun 约束基础视觉与交互。业务状态机、身份与权限、时效、写入结果由项目独立定义和测试。每次实现都留下可以重放的 Story ID。入口文件为仓库的 [AGENTS.md](../AGENTS.md)。业务项目用 `npm install --save-exact @douglas-agent/kijun@3.6.0` 安装同版本组件包后，在应用根目录执行 `npx --no-install kijun init src`。命令将[消费方规则](../examples/AGENTS.md)附加到项目已有的 `AGENTS.md`。如果 Agent 读取其他项目规则入口，在原入口要求先读取本项目 `AGENTS.md`。业务权限和原有测试要求继续生效。
 
 ## 业务项目的必过检查
 
 先按本章「视觉与交互预检」确认布局，构建前核对源码和验收声明。构建后按「在浏览器里验收」验证真实画面和项目故事。
 
-先按[接入步骤](08-adoption-and-governance.md)安装及接入主题。以下示例使用 `src` 目录。Agent 在编码前读取版本和规则，在改动后执行同一版检查，CI 在干净环境复验。
+先按[接入步骤](08-adoption-and-governance.md)安装及接入主题。以下示例使用 `src` 目录。Agent 在编码前读取版本和规则，在改动后执行同一版检查，CI 在干净环境复验。需求只到设计稿时也这样开始，见接入手册的「先出设计稿」。
+
+**先看用户进来要做什么，再选首页。** 主要去往几个系统时做门户首页，命令如下。有一批对象要逐个处理时把 portal 换成 queue，对照 `kijun--home` 和 `kijun-queue--keyboard`。先看整体是否正常时换成 custom，用 `PageHeader` 和少量指标组合。
 
 ```sh
-npx --no-install kijun preflight ui --layout queue --json
-npx --no-install kijun show kijun--home --json
-npx --no-install kijun show kijun-queue--keyboard --json
-npx --no-install kijun token queue-selected
+npx --no-install kijun show design/portal --json
+npx --no-install kijun preflight ui --frame app --content portal --json
+npx --no-install kijun show compose--portal-home --json
+npx --no-install kijun token bg-tint
 npx --no-install kijun check src
 ```
 
@@ -20,7 +22,7 @@ npx --no-install kijun check src
 
 ```json
 {
-  "version": "3.5.0",
+  "version": "3.6.0",
   "roots": ["src"],
   "approvedPackages": ["react-router-dom"]
 }
@@ -62,6 +64,9 @@ Skill 位于 `.agents/skills/kijun-design/`。也可以从 Storybook「研发指
 | 要确认的问题 | 在项目中核对 |
 | --- | --- |
 | 远端是否对应这个版本 | 查询 `Kijun release fingerprint`，与相应版本标签下 `reference/release.md` 的标记及本地版本比对 |
+| 首页用队列、门户还是概览 | `npx --no-install kijun show design/portal --json`，按用户进来先做的事选择 |
+| 导航怎样分组和配置 | `npx --no-install kijun show design/navigation-config --json`，再查 `kijun-appshell--nested` 和 `compose--navigation-settings` |
+| 被别的系统嵌入的页面怎么写 | `npx --no-install kijun show design/embedded --json`，再查 `kijun-appshell--embedded` 和 `kijun-appshell--hosting`。用 iframe 承载时，两边的代码在 `docs/03-layout-and-dashboard-shell.md` 末尾 |
 | 应用怎样组合队列和详情 | `npx --no-install kijun show kijun-queue--keyboard --json`，核对 `selected.storyExample` 与焦点顺序 |
 | 审批原因能否保留 | 对比 `kijun-dialog--draft` 与 `kijun-dialog--typed`，确认关闭、草稿和提交行为 |
 | 筛选后审的是哪一条 | 查 `kijun-splitview--filtered-approval`，用两条同名申请分别验证批准与驳回 |
@@ -106,6 +111,10 @@ npm run design -- token queue-selected
 | 收到的任务 | 首先查看 | 然后核对 |
 | --- | --- | --- |
 | 工作台增加待处理对象 | `kijun--home`、`kijun-appshell--default` | `AppShell`、`QueuePage`、`EvidenceBlock`。切换对象只更新选择，详情和主操作同步 |
+| 做几个系统的统一入口 | `design/portal`、`compose--portal-home` | 每个系统一张卡片。侧栏、卡片和搜索读同一份数据，一个系统出错不影响其他入口 |
+| 给导航分组，或交给管理员配置 | `design/navigation-config`、`kijun-appshell--nested`、`compose--navigation-settings` | 分组是小标题，只展开或收起。分组里的分组是带箭头的一行，它的页面右移一格。三种宽度下都能进入每个页面，没有权限的入口不显示 |
+| 页面要放进别的系统 | `design/embedded`、`kijun-appshell--embedded` | 地址写明 embedded，首次显示就没有导航。单独打开时仍有完整外框 |
+| 只要设计稿 | [先出设计稿](08-adoption-and-governance.md) | 先安装，再用真实组件搭能打开的页面。缺少的组件列出来 |
 | 把生产审批加入详情 | `kijun--approvals`、`flow--approval-review` | `ApprovalReview` 是模式。完整证据、目标确认、一次性授权和执行回执由业务方衔接 |
 | 修改后台路由配置 | `admin--edit`、`admin--changes` | 权重预览、保护上限、双人审核、当前生效版和审计事件 |
 | 新增批量权限设置 | `PermissionMatrix`、`BulkActionBar` | 两者都是扩展约定。组合 `Checkbox`、`DataTable`、`Dialog` 和明确的服务端权限校验 |
@@ -198,9 +207,10 @@ npx --no-install storybook tools docs show-story --storyId kijun-button--loading
 | `npm run test:starter` | 在独立目录解压同版项目模板，干净安装，验证规则、类型、应用、四个业务故事及浅深色交互。用 `KIJUN_SHOTS` 指定保留截图的目录 |
 | `npm run test:static` | 在构建后检查 Storybook 文档检索、目录、参数双向同步、复制代码、独立调试、双首页视觉基准、窄屏布局与离线规则页 |
 | `npm run check:pages` | 用语法树检查页面、CSF 页面故事和阅读界面。完整构建还会在公开入口记录实际渲染并校验说明页引用 |
-| `npm run verify` | 构建、令牌、领域测试、示例、文档、索引、导出一致性与浏览器回归 |
+| `npm run lint` | 组件、工作台、规范站、示例和起步模板里 React Hooks 的调用顺序与依赖，不含故事文件 |
+| `npm run verify` | Hooks、构建、令牌、领域测试、示例、文档、索引、导出一致性与浏览器回归 |
 | `npx --no-install kijun init src --dry-run` | 预览要新增的项目配置和 Agent 规则文件 |
-| `npx --no-install kijun preflight ui --layout queue --project --config kijun.browser.mjs --json` | 在构建前合并检查源码与验收配置，不执行配置 |
+| `npx --no-install kijun preflight ui --page home --project --json` | 在构建前合并检查源码与验收配置，不执行配置 |
 | `npx --no-install kijun check src --json` | 项目版本与范围、Agent 规则、组件、主题与样式检查，生成结构化结果 |
 | `npx --no-install kijun-check src` | 消费方普通 CSS 中未知变量、重写系统变量、十六进制与常见函数颜色、非零数字层级 |
 
@@ -243,8 +253,8 @@ npx --no-install storybook tools docs show-story --storyId kijun-button--loading
 
 | 决策 | 可选值 | 实现边界 |
 | --- | --- | --- |
-| 外框 | `app`、`hosted`、`standalone` | app 在应用根使用一次 AppShell。复用宿主或独立单页无需重复导航 |
-| 内容 | `queue`、`records`、`queryTable`、`detail`、`formPreview`、`review`、`custom` | 分别使用 QueuePage、RecordBrowser、QueryTable、DetailLayout、FormPreviewLayout、ReviewLayout 或自定义内容。嵌入队列使用 SplitView |
+| 外框 | `app`、`embedded`、`hosted`、`standalone` | app 在应用根使用一次 AppShell。embedded 是被别的系统嵌入的整页，给 AppShell 传 embedded，只显示正文。hosted 是放在宿主页面里的一块内容，standalone 是登录、分享这类独立页，两者不用 AppShell |
+| 内容 | `queue`、`records`、`queryTable`、`detail`、`formPreview`、`review`、`portal`、`custom` | 前六项分别使用 QueuePage、RecordBrowser、QueryTable、DetailLayout、FormPreviewLayout、ReviewLayout。portal 是门户首页，custom 是概览和其他结构，两者用 PageHeader。嵌入队列使用 SplitView |
 | 能力 | `account`、`project`、`notifications`、`search`、`theme` | app 默认有账户，匿名应用显式设置 account 为 false。其他能力按项目已有操作声明。工作台传 account，宿主可以直接使用 AccountMenu |
 | 验收地址 | `/` 或项目内路径 | 使用静态产物可直接打开的路径，例如 `/#/records`。多个入口用 `--page` 分别运行 |
 
@@ -260,24 +270,42 @@ npm run build:storybook
 npx --no-install kijun browser --page home --engine all --record --json
 ```
 
-从 `examples` 里的具体故事进入 `selected.storyExample`。页面结构来自[组件选择表](04-core-components.md)，正式页面提供可对照的渲染结果。采用 `AppShell` 与 `QueuePage` 的完整首页可按[独立工程示例](../examples/application/README.md)复现。应用 CSS 只引入一次。保留 body 零外边距，直接放入页面组件，避免额外列宽。项目故事声明了 storybook 依赖时可用 `storybook/test`。
+从 `examples` 里的具体故事进入 `selected.storyExample`。页面结构来自[组件选择表](04-core-components.md)，正式页面提供可对照的渲染结果。采用 `AppShell` 与 `QueuePage` 的队列首页可按[独立工程示例](../examples/application/README.md)复现。应用 CSS 只引入一次。保留 body 零外边距，直接放入页面组件，避免额外列宽。项目故事声明了 storybook 依赖时可用 `storybook/test`。
 
-**未登记路由。** 动工前先用 `kijun preflight ui --frame app --content queue --json` 得到 `page.rules`、尺寸和真实示例。已写入项目源码和验收配置后追加 `--project --config kijun.browser.mjs`。原项目要求选择器时可复制计划中的 `shell` 与 `queue.rows`。配置中的声明和登记值必须一致。业务方不得通过减少能力、修改定位标识、导入未使用组件、隐藏空外框或改窄 roots 规避验收。
+**同一页既单独打开又被嵌入。** 登记两页，entry 相同，外框分别写 app 和 embedded。验收时的静态服务只提供真实存在的文件，嵌入地址要写成 `/?embedded=1#/reports` 这样的形式。两页可以共用一个验收配置，文件里不写 frame、content 和 route。
+
+```json
+{
+  "pages": {
+    "reports": { "entry": "src/Application.tsx", "frame": "app", "content": "detail", "route": "/#/reports" },
+    "reportsEmbedded": {
+      "entry": "src/Application.tsx",
+      "frame": "embedded",
+      "content": "detail",
+      "route": "/?embedded=1#/reports"
+    }
+  }
+}
+```
+
+**未登记路由。** 动工前先选外框和内容，例如用 `kijun preflight ui --frame app --content portal --json` 得到 `page.rules`、尺寸和真实示例。已写入项目源码和验收配置后追加 `--project --config kijun.browser.mjs`。原项目要求选择器时可复制计划中的 `shell` 与 `queue.rows`。配置中的声明和登记值必须一致。业务方不得通过减少能力、修改定位标识、导入未使用组件、隐藏空外框或改窄 roots 规避验收。
 
 **逐步定位。** 首次保存后先查 `kijun check --json` 和项目类型检查。检查器会跟踪本地模块、别名、实际使用与明确的嵌套冲突。Flex、Grid、Masonry、Space 的静态 `gap` 按同版 API 中的数字集合校验。`spacing` 会给出可选值和源码位置。若值由未解析的变量或后续展开决定，应由类型检查和实际渲染再确认。动态包装和路径别名如无法判定会记录 `resolve-layout`。浏览器再查实际区域、可访问名称、相对位置和交互。`checks[].probes` 按状态记录结果，在 HTML 报告对照实测、预期、修复与截图。
 
 **等待状态变化。** 在 CSF 的 `play` 里用 `waitFor` 验证弹窗可见、关闭和焦点返回。只查到对话框节点不能证明入场动画已完成。按键滚动后等位置稳定才检查日志末行。
 
-**提供覆盖数据。** 完整首页至少用两条可选记录和长详情或可滚动日志，在 951 × 720、1024 × 720 下用 Tab 进入详情并连续 PageDown 读到日志末行，再 Shift+Tab 返回队列，检查标题、搜索与焦点行完整可见。把末行滚到只露出一部分，按 End、Home 时焦点行应完整进入列表边界。检查 1440px 与 320px 的账户开关、菜单和焦点，390px 打开导航后切到桌面。用 `kijun-queuepage--evidence` 对照详情滚动。给 `EvidenceBlock` 外再加限高或独立纵向滚动，会让键盘停在外层底部却看不到日志结尾。短样例无法证明长内容时应增加项目样例。其他页面只启用适用项，服务端查询还要覆盖实际加载阶段。验证排序后回到表头、翻页后回到当前页、重试后回到结果，等待期间移到其他控件后不被抢焦。窄屏用 Tab 到最后一个排序列，等待实际滚动完成再测表名文字与排序按钮的焦点框是否都在表格可视区。用项目 play 或 scenarios 核对错误定位和移除入口后的回焦。数据、权限、写入与恢复由项目独立判定。
+**提供覆盖数据。** 队列首页至少用两条可选记录和长详情或可滚动日志，在 951 × 720、1024 × 720 下用 Tab 进入详情并连续 PageDown 读到日志末行，再 Shift+Tab 返回队列，检查标题、搜索与焦点行完整可见。把末行滚到只露出一部分，按 End、Home 时焦点行应完整进入列表边界。检查 1440px 与 320px 的账户开关、菜单和焦点，390px 打开导航后切到桌面。用 `kijun-queuepage--evidence` 对照详情滚动。给 `EvidenceBlock` 外再加限高或独立纵向滚动，会让键盘停在外层底部却看不到日志结尾。短样例无法证明长内容时应增加项目样例。其他页面只启用适用项，服务端查询还要覆盖实际加载阶段。验证排序后回到表头、翻页后回到当前页、重试后回到结果，等待期间移到其他控件后不被抢焦。窄屏用 Tab 到最后一个排序列，等待实际滚动完成再测表名文字与排序按钮的焦点框是否都在表格可视区。用项目 play 或 scenarios 核对错误定位和移除入口后的回焦。数据、权限、写入与恢复由项目独立判定。
 
 ## 视觉与交互预检
 
-**旧命令继续兼容。** `standalone` 对应独立内容，`queue` 对应内嵌队列，`shell` 对应带导航的队列首页。运行第一条命令查看 `visual`、`interaction`、`references` 与 `selectors`。按界面实际包含的控件查同版示例，不要求项目实现全部示例。第二条命令用于写完源码、准备构建时。
+运行第一条命令查看 `page.rules`、`examples`、`visual`、`interaction` 与 `references`。按界面实际包含的控件查同版示例，不要求项目实现全部示例。第二条命令用于写完源码、准备构建时。没有登记页面时，把 `--page home` 换成外框和内容，再加 `--config kijun.browser.mjs`。
 
 ```sh
-npx --no-install kijun preflight ui --layout queue --json
-npx --no-install kijun preflight ui --layout queue --project --config kijun.browser.mjs --json
+npx --no-install kijun preflight ui --frame app --content portal --json
+npx --no-install kijun preflight ui --page home --project --json
 ```
+
+**旧命令继续兼容。** `--layout standalone` 对应独立内容，`--layout queue` 对应内嵌队列，`--layout shell` 对应带导航的队列首页。新页面改用 `--frame` 和 `--content`，门户首页和嵌入页面只有这种写法。
 
 **构建前按需选择检查。** `--project` 使用与 `kijun check` 同一套源码规则，读取 `kijun.json` 中的完整范围。`--config` 只解析项目内的本地声明。可以单用任一参数，也能一起收集问题。React 起步模板的 `npm run preflight` 同时核对两项。没有项目源码和配置参数时只生成计划。
 

@@ -409,6 +409,8 @@ export function EvidenceBlock({
   useEffect(() => {
     report(undefined)
     return () => {
+      // A counter, not a DOM node. Raising its latest value discards a late copy result.
+      // oxlint-disable-next-line react/exhaustive-deps
       seq.current++
       clearTimeout(timer.current)
     }

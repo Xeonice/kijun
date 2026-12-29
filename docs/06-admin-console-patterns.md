@@ -6,7 +6,7 @@
 
 ## 管理页面如何组合
 
-`AppShell` 的 admin 标识和 environment 描述环境，账户从 account 进入。管理首页使用 `QueuePage`。模型路由和审计列表用 `RecordBrowser`，对象与事件详情用 `DetailLayout`。新增与编辑使用 `FormPreviewLayout`。审核变更时在 `ReviewLayout` 中提供 `ChangeSummary`，配置差异用 `EvidenceBlock`。多列查询对比才使用 `QueryTable`，普通明细保留 `DataTable`。这些组件不授予权限，也不提交真实变更。
+`AppShell` 的 admin 标识和 environment 描述环境，账户从 account 进入。异常路由要逐条处理，所以管理首页使用 `QueuePage`。模型路由和审计列表用 `RecordBrowser`，对象与事件详情用 `DetailLayout`。新增与编辑使用 `FormPreviewLayout`。审核变更时在 `ReviewLayout` 中提供 `ChangeSummary`，配置差异用 `EvidenceBlock`。多列查询对比才使用 `QueryTable`，普通明细保留 `DataTable`。主导航由管理员维护时，配置页参照[导航配置](https://kijun.douglasdong.com/bundle/preview/spec.html#/patterns/NavigationSettings)。这些组件不授予权限，也不提交真实变更。
 
 ## 前后台一致的边界
 

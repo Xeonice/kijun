@@ -31,6 +31,8 @@ export function Specimen({ name }: { name: string }) {
       return <Kijun.AccountMenu name="林宁" role="管理员" />
     case 'AppShell':
       return <Kijun.Flex align="center" gap={12}><Kijun.KijunMark width={24}/><Kijun.Icon name="PanelLeft"/><strong>工作台</strong><Kijun.AccountMenu name="陈琳" /></Kijun.Flex>
+    case 'NavigationPreview':
+      return <Kijun.NavigationPreview label="成员看到的导航" navigation={[{label:'概览',icon:'House',href:'#home'},{label:'发布单',icon:'Inbox',href:'#releases'}]} currentHref="#home" />
     case 'QueuePage':
       return <Kijun.Queue label="工作队列" items={[{id:'a',title:'构建预览',subtitle:'payments-api',status:'运行中'}]} value="a" onChange={noop}/>
     case 'PageHeader':
@@ -133,6 +135,47 @@ export function Specimen({ name }: { name: string }) {
         <Kijun.Grid minWidth={20} columns={3} gap={8}>
           {slots([27, 27, 27, 27, 27, 27])}
         </Kijun.Grid>
+      )
+    case 'PortalHome':
+      return (
+        <Kijun.Card
+          compact
+          icon={<Kijun.Icon name="ShieldCheck" size={22} />}
+          title="质量"
+          description="核对测试结果，跟进缺陷"
+        >
+          <Kijun.Space gap={8}>
+            <Kijun.Link size="sm" variant="secondary" href="#reports">
+              测试报告
+            </Kijun.Link>
+            <Kijun.Link size="sm" variant="secondary" href="#defects">
+              缺陷
+            </Kijun.Link>
+          </Kijun.Space>
+        </Kijun.Card>
+      )
+    case 'NavigationSettings':
+      return (
+        <Kijun.Tree
+          label="全部入口"
+          items={[
+            {
+              label: '交付',
+              value: 'delivery',
+              children: [
+                { label: '发布单', value: 'releases', icon: <Kijun.Icon name="Inbox" size={16} /> },
+                {
+                  label: '发布策略',
+                  value: 'policies',
+                  icon: <Kijun.Icon name="GitPullRequestArrow" size={16} />,
+                  suffix: '仅管理员',
+                },
+              ],
+            },
+          ]}
+          defaultValue="releases"
+          defaultExpanded={['delivery']}
+        />
       )
     case 'Layout':
     case 'ConsoleLayout':

@@ -1,8 +1,9 @@
 // Present a stable, compact interface to agents. Raw Storybook manifests are version-specific.
-import { readFile, writeFile, copyFile, rename } from 'node:fs/promises'
+import { readFile, readdir, writeFile, copyFile, rename } from 'node:fs/promises'
 import { resolve, sep } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import assert from 'node:assert/strict'
+import { parseSync } from 'oxc-parser'
 import * as api from '../dist/index.mjs'
 import { buildSource } from './context7.mjs'
 import { buildStarter } from './starter.mjs'
@@ -45,6 +46,28 @@ assert.deepEqual(
 const names = new Set(manifest.components.map((c) => c.name))
 assert.equal(names.size, manifest.components.length)
 const tokens = new Set(catalog.tokens.map((t) => t.name))
+
+// A prop such as AppShell.navigation only names its data types. Quote their fields from the declarations.
+const definitions = new Map()
+for (const file of (await readdir('dist')).filter((name) => name.endsWith('.d.ts'))) {
+  const text = await readFile('dist/' + file, 'utf8')
+  for (const { declaration } of parseSync(file, text).program.body)
+    if (['TSTypeAliasDeclaration', 'TSInterfaceDeclaration'].includes(declaration?.type))
+      definitions.set(declaration.id.name, text.slice(declaration.start, declaration.end))
+}
+function dataTypes(props) {
+  const found = new Map()
+  const visit = (text) => {
+    for (const name of text.replace(/\/\*[\s\S]*?\*\//g, '').match(/\b[A-Z]\w+\b/g) ?? []) {
+      // Props of other components have their own reference page.
+      if (!definitions.has(name) || name.endsWith('Props') || found.has(name)) continue
+      found.set(name, definitions.get(name))
+      visit(definitions.get(name))
+    }
+  }
+  for (const prop of props) visit(prop.type)
+  return Array.from(found, ([name, definition]) => ({ name, definition }))
+}
 
 // Resolve local JSON pointers only inside our own static build.
 async function referenced(ref) {
@@ -153,6 +176,7 @@ for (const item of manifest.components) {
       for (const key of group.split(' / ')) {
         assert.ok(propsSet.has(key), 'Unknown prop in manifest ' + name + '.' + key)
       }
+    const types = dataTypes(props)
     const ids = stories.filter((s) => s.id.startsWith(id + '--')).map((s) => s.id)
     get(id + '--default')
     assert.ok(ids.length >= 2, 'Include an edge case for ' + name)
@@ -170,6 +194,7 @@ for (const item of manifest.components) {
       example: item.example || snippets[id + '--default'],
       publicImport: 'import { ' + name + " } from '@douglas-agent/kijun'",
       api: props,
+      ...(types.length ? { types } : {}),
       source: meta.filePath,
     })
   } else if (kind === 'pattern') {
@@ -238,6 +263,10 @@ const design = topics.map((topic) => {
 for(const [id,rule] of Object.entries(manifest.pageContracts.rules)){
  assert.ok(library.includes(rule.component),id)
  for(const story of rule.stories)assert.ok(snippets[story]&&story.startsWith('kijun-'+rule.component.toLowerCase()+'--'),id+' '+story)
+}
+for (const [content, ids] of Object.entries(manifest.pageContracts.examples)) {
+  assert.ok(content in manifest.pageContracts.contents, 'Unknown page content ' + content)
+  for (const id of ids) assert.ok(snippets[id] ?? composites[id], 'Missing example for ' + content + ' ' + id)
 }
 const result = {
   pageContracts:manifest.pageContracts,

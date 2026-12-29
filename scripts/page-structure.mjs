@@ -12,6 +12,13 @@ const layouts = new Set([
 ])
 const split = new Set(['QueuePage', 'RecordBrowser', 'SplitView'])
 const hiddenValue = (v) => v === null || [true, 'true', 'hidden'].includes(literal(v))
+// Most apps read an address parameter, so the source alone often cannot tell.
+function embeddedMode({ values, meta }) {
+  if (!meta.definite.has('embedded')) return meta.spread ? 'unknown' : 'never'
+  const value = values.get('embedded')
+  if (value === null || literal(value) === true) return 'always'
+  return literal(value) === false || value.name === 'undefined' ? 'never' : 'unknown'
+}
 export function inspectPlacement(program, components, flag, review) {
   const parents = new WeakMap(),
     modules = [],
@@ -88,8 +95,17 @@ export function inspectPlacement(program, components, flag, review) {
         ).length === 1
       if (wrapper) {
         if (looksHidden(wrapper)) hidden = true
-        if (key === 'AppShell' && wrapper.key === 'AppShell')
-          flag(node, 'app-frame', '嵌套了多个 AppShell。请让页面复用应用根的外框。')
+        // Only a written embedded prop shows that the inner page was meant to be framed.
+        if (
+          key === 'AppShell' &&
+          wrapper.key === 'AppShell' &&
+          (!props.has('embedded') || embeddedMode(item) === 'never')
+        )
+          flag(
+            node,
+            'app-frame',
+            '嵌套了多个 AppShell。请让页面复用应用根的外框，独立的页面在这里传 embedded。',
+          )
         if (split.has(key) && split.has(wrapper.key)) {
           if (
             key === 'QueuePage' ||
@@ -144,6 +160,7 @@ export function inspectPlacement(program, components, flag, review) {
       line: node.loc.start.line,
       hidden,
       spread: meta.spread,
+      ...(key === 'AppShell' ? { embedded: embeddedMode(item) } : {}),
       capabilities: Object.fromEntries(
         Object.entries(contracts.capabilities).map(([k, prop]) => [
           k,
@@ -202,7 +219,8 @@ export function pageStructure(sources, pages) {
       group.flatMap((row) =>
         (row.placement?.sites ?? []).filter((x) => !x.hidden).map((x) => ({ ...x, file: row.file })),
       )
-    const app = sites(shellGraph).filter((x) => x.component === 'AppShell')
+    const shells = sites(shellGraph).filter((x) => x.component === 'AppShell')
+    const app = shells.filter((x) => x.embedded !== 'always')
     const audit = (component, group) => {
       if (sites(group).some((s) => s.component === component)) return
       if (group.some((row) => row.placement?.dynamic)) {
@@ -222,6 +240,20 @@ export function pageStructure(sources, pages) {
       )
     }
     for (const name of page.required) audit(name, name === 'AppShell' ? shellGraph : contentGraph)
+    if (page.frame === 'app' && shells.length && !app.length)
+      fail(
+        shells[0].file,
+        shells[0].line,
+        'app-frame',
+        id + ' 登记为完整应用，但 AppShell 总是内嵌。请按地址参数切换，或登记为 frame: embedded。',
+      )
+    if (page.frame === 'embedded' && shells.length && shells.every((x) => x.embedded === 'never'))
+      fail(
+        shells[0].file,
+        shells[0].line,
+        'embedded-frame',
+        id + ' 登记为内嵌页面，请在首次渲染前给 AppShell 传 embedded，去掉导航、顶栏和账户。',
+      )
     if (page.frame === 'app') {
       for (const [key, enabled] of Object.entries(page.capabilities)) {
         if (enabled && app.length && !app.some((s) => s.spread || s.capabilities[key])) {

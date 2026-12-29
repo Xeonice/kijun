@@ -7,6 +7,7 @@ import {
   resolvePage,
   selectorsFor,
   queueRows,
+  usesShell,
   withPage,
 } from './browser/contracts.mjs'
 import { readFileSync } from 'node:fs'
@@ -14,9 +15,11 @@ import { configIssues, legacyNotice, local, migrationWarnings, shellSelectors } 
 import { emptyHandler, literal, staticConfig, visit } from './ui-source.mjs'
 
 const usage =
-  'kijun preflight ui (--layout standalone|queue|shell 或 --frame app|hosted|standalone --content ' +
+  'kijun preflight ui (--frame ' +
+  Object.keys(contracts.frames).join('|') +
+  ' --content ' +
   Object.keys(contracts.contents).join('|') +
-  ' 或 --page id) [--project] [--config kijun.browser.mjs] [--json]'
+  ' 或 --page id 或旧参数 --layout standalone|queue|shell) [--project] [--config kijun.browser.mjs] [--json]'
 const version = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version
 const layouts = ['standalone', 'queue', 'shell']
 
@@ -25,13 +28,21 @@ export function uiPlan(layout) {
   if (legacy && !layouts.includes(layout)) throw Error(usage)
   const page = resolvePage(layout)
   const shell = page.frame === 'app',
-    queue = page.content === 'queue'
+    embedded = page.frame === 'embedded',
+    portal = page.content === 'portal',
+    queue = page.content === 'queue',
+    ownQueue = queue && usesShell(page.frame)
   const args = legacy
     ? '--layout ' + layout
     : page.id
       ? '--page ' + page.id
       : '--frame ' + page.frame + ' --content ' + page.content
-  const starters = [...new Set(Object.values(page.rules).flatMap((rule) => rule.stories))]
+  const starters = [
+    ...new Set([
+      ...(contracts.examples[page.content] ?? []),
+      ...Object.values(page.rules).flatMap((rule) => rule.stories),
+    ]),
+  ]
   return {
     version,
     profile: 'page',
@@ -44,12 +55,16 @@ export function uiPlan(layout) {
       query: 'npx --no-install kijun show ' + id + ' --json',
       source: 'selected.storyExample',
     })),
-    ...(shell ? { shell: selectorsFor(page), ...(queue ? { queue: { rows: queueRows } } : {}) } : {}),
+    ...(shell ? { shell: selectorsFor(page) } : {}),
+    ...(ownQueue ? { queue: { rows: queueRows } } : {}),
     executed: false,
     references: [
       ...starters,
       'design/colors',
       'design/layout',
+      ...(shell ? ['design/navigation-config'] : []),
+      ...(embedded ? ['design/embedded'] : []),
+      ...(portal ? ['design/portal'] : []),
       'kijun-theme--pair',
       'kijun-button--hierarchy',
       'kijun-iconbutton--toggle',
@@ -60,7 +75,7 @@ export function uiPlan(layout) {
     ],
     selectors: [
       'ready',
-      ...(queue && !shell ? ['queue.rows'] : []),
+      ...(queue && !ownQueue ? ['queue.rows'] : []),
       ...(legacy && shell ? shellSelectors.map((key) => 'shell.' + key) : []),
     ],
     visual: [
@@ -72,13 +87,28 @@ export function uiPlan(layout) {
           ]
         : []),
       ...(shell ? ['核对导航轨、顶栏与工具区。窄屏抽屉使用不透明表面。'] : []),
+      ...(embedded
+        ? [
+            '直接打开内嵌地址，再放进外层系统核对一次。外层和内嵌页面用同一种主题，只有正文一个滚动区，标题不重复。',
+          ]
+        : []),
+      ...(portal
+        ? ['待办在前，系统入口在后，数量带单位。没有权限的入口不显示，一个系统取不到数据时只影响自己的卡片。']
+        : []),
       ...Object.values(page.rules).map((rule) => rule.expect),
     ],
     interaction: [
       '按 Tab 与 Shift+Tab 核对顺序和可见焦点。检查图标按钮的名称、表单标签以及错误提示关联。',
       '用键盘验证启用、禁用和加载态。弹层打开时焦点进入。聚焦控件失效时回到标题，按配置检查 Esc、蒙层和关闭后的焦点。',
       ...(queue ? ['用方向键切换队列行，分别确认悬停、选中与键盘焦点。'] : []),
-      ...(shell ? ['展开导航与菜单，核对可访问名称。在窄屏打开抽屉，检查焦点返回与跨断点关闭。'] : []),
+      ...(shell
+        ? [
+            '展开导航与菜单，核对可访问名称。在窄屏打开抽屉，检查焦点返回与跨断点关闭。',
+            '导航有分组时，分别在展开、收起和窄屏打开下级。分组只展开不跳转，关闭后焦点回到分组。',
+          ]
+        : []),
+      ...(embedded ? ['在外层系统里按 Tab 进出内嵌页面，打开弹层后按 Esc，确认焦点留在内嵌页面。'] : []),
+      ...(portal ? ['用键盘依次走过待办、系统入口和重试。其他系统的入口在新标签页打开，名称后有标记。'] : []),
     ],
     next: [
       'kijun preflight ui ' + args + ' --project' + (page.id ? '' : ' --config kijun.browser.mjs'),
@@ -187,9 +217,11 @@ export function checkUIConfig(source, layout, registered) {
     if (layout && typeof layout !== 'string')
       flag('frame', '请在 kijun.json 的 pages 或浏览器配置中声明 frame 和 content')
     if (layout === 'shell' && !config.has('shell')) flag('shell', '完整首页需声明 shell 选择器')
-    if (layout !== 'shell' && config.has('shell')) flag('shell', '完整首页请用 --layout shell')
+    if (layout !== 'shell' && config.has('shell'))
+      flag('shell', '完整应用请用 --frame app，旧配置可用 --layout shell')
     if (layout === 'queue' && !config.has('queue')) flag('queue.rows', '队列布局需声明行选择器')
-    if (layout === 'standalone' && config.has('queue')) flag('queue', '队列请用 --layout queue 或 shell')
+    if (layout === 'standalone' && config.has('queue'))
+      flag('queue', '队列请用 --content queue，旧配置可用 --layout queue 或 shell')
   }
   for (const { path, message } of configIssues(settings, isFunction)) flag(path, message)
   return {

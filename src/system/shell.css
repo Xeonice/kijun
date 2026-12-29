@@ -13,30 +13,91 @@
 .ah-queue-page * {
   box-sizing: border-box;
 }
-.ah-app-shell > .work > main {
+.ah-app-shell > .work > main,
+.ah-app-embedded > .work > .ah-app-content {
   container-type: inline-size;
   /* A queue can switch the parent to flex. Keep the inline size on route changes. */
   width: 100%;
   min-width: 0;
   margin-inline: auto;
   max-width: 1500px;
-  padding: 24px 30px;
+  padding: var(--kijun-pad-block) var(--kijun-pad-inline);
+}
+.ah-app-shell {
+  --kijun-pad-block: 24px;
+  --kijun-pad-inline: 30px;
 }
 @media (max-width: 680px) {
-  .ah-app-shell > .work > main {
-    padding: 18px 14px;
+  .ah-app-shell {
+    --kijun-pad-block: 18px;
+    --kijun-pad-inline: 14px;
   }
 }
-.ah-app-shell > .work > main:has(> .ah-detail-layout),
-.ah-app-shell > .work > main:has(> .ah-queue-page) {
+.ah-app-shell > .work > main:has(> :is(.ah-detail-layout, .ah-queue-page)),
+.ah-app-embedded > .work > .ah-app-content:has(> :is(.ah-detail-layout, .ah-queue-page)) {
   padding: 0;
   max-width: none;
 }
-.ah-app-shell > .work > main > .ah-detail-layout > .ah-detail-grid {
-  min-height: calc(100dvh - var(--ah-shell-h) - var(--review-height, 0px));
+.ah-app-shell > .work > main > .ah-detail-layout > .ah-detail-grid,
+.ah-app-embedded > .work > .ah-app-content > .ah-detail-layout > .ah-detail-grid {
+  min-height: calc(100dvh - var(--kijun-header) - var(--review-height, 0px));
+}
+/* A page of another system in a frame takes the whole work area below the header and the
+   feedback. It keeps its own padding and scrolls inside. */
+.ah-app-shell > .work:has(> main[data-flush]) {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100dvh - var(--review-height, 0px));
+}
+.ah-app-shell > .work > main[data-flush] {
+  display: flex;
+  flex: 1;
+  max-width: none;
+  padding: 0;
+}
+.ah-app-shell > .work > main[data-flush] > iframe {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+}
+/* The height the header takes from a page that fills the window. */
+.ah-app-shell {
+  --kijun-header: var(--ah-shell-h);
+}
+/* An embedded page has no header of its own and starts at the top edge of its frame. */
+.ah-app-shell.ah-app-embedded {
+  display: block;
+  min-height: 0;
+}
+.ah-app-embedded:not(:is(main, [role='main']) *) {
+  --kijun-header: 0px;
+}
+/* Inside the main area of a host, the host already set the padding and the width. */
+:where(main, [role='main']) .ah-app-embedded {
+  --kijun-pad-block: var(--kijun-guest-block, 0px);
+  --kijun-pad-inline: var(--kijun-guest-inline, 0px);
+}
+:where(main, [role='main']) .ah-app-embedded > .work > .ah-app-content {
+  max-width: var(--kijun-guest-width, none);
+}
+/* A Kijun host leaves both to an embedded page that is all it shows, so a detail or a queue
+   fills the main area. Plain wrappers, such as the root of another app, may stand in between. */
+.ah-app-shell
+  > .work
+  > main:has(
+    > .ah-app-embedded:only-child,
+    > :only-child > .ah-app-embedded:only-child,
+    > :only-child > :only-child > .ah-app-embedded:only-child
+  ) {
+  --kijun-guest-block: var(--kijun-pad-block);
+  --kijun-guest-inline: var(--kijun-pad-inline);
+  --kijun-guest-width: 1500px;
+  padding: 0;
+  max-width: none;
 }
 .ah-app-shell .side svg,
-.ah-app-shell .top svg {
+.ah-app-shell .top svg,
+.ah-nav-preview svg {
   display: block;
   flex-shrink: 0;
 }
@@ -155,38 +216,44 @@
   flex-direction: column;
   gap: 3px;
 }
-.ah-app-shell .side .nav-link {
+:is(.ah-app-shell .side .nav-link, .ah-nav-preview .ah-nav-entry) {
   text-align: start;
   display: flex;
   align-items: center;
   gap: 11px;
   width: 100%;
-  height: 36px;
+  /* A long name wraps, so the row grows with it. */
+  height: auto;
   color: var(--ah-text-primary);
   font-size: 14px;
   font-weight: 440;
   border-radius: var(--ah-radius-item);
-  padding: 0 11px;
+  padding: 5px 11px;
+  padding-inline-start: calc(11px + var(--kijun-menu-indent, 0px));
   letter-spacing: -0.012em;
 }
-.ah-app-shell .nav-link:hover,
+.ah-app-shell .nav-link:is(:hover, .ah-menu-trigger[aria-expanded='true']),
+.ah-app-shell .side .ah-menu-caption:hover,
 .ah-app-shell .nav-search:hover {
   background: var(--ah-bg-subtle);
   color: var(--ah-text-primary);
 }
-.ah-app-shell .nav-link[aria-current],
-.ah-app-shell .nav-link[aria-pressed='true'] {
+.ah-app-shell .nav-link:is([aria-current], [aria-pressed='true']) {
   background: var(--ah-bg-selected);
   color: var(--ah-text-primary);
   font-weight: 500;
 }
-.ah-app-shell .nav-link:not([aria-current]) [data-ah-icon] {
+:is(.ah-app-shell .nav-link, .ah-nav-preview .ah-nav-entry):not([aria-current]) [data-ah-icon] {
   color: var(--ah-text-muted);
 }
-.ah-app-shell .nav-link .ah-badge {
+:is(.ah-app-shell .nav-link, .ah-nav-preview .ah-nav-entry) .ah-badge {
   margin-left: auto;
 }
-.ah-app-shell .nav-link[aria-current] .ah-badge > [role='status'] {
+:is(.ah-app-shell .nav-link, .ah-nav-preview .ah-nav-entry) > .ah-menu-external {
+  /* The mark belongs to the name and stays closer to it than the icon does. */
+  margin-inline-start: -4px;
+}
+:is(.ah-app-shell .nav-link, .ah-nav-preview .ah-nav-entry)[aria-current] .ah-badge > [role='status'] {
   background: var(--ah-bg-surface);
 }
 .ah-app-shell .sidebar-divider {
@@ -336,6 +403,7 @@
   }
   .ah-app-shell.narrow .expand {
     display: inline-flex;
+    justify-content: center;
     margin-left: -8px;
   }
   .ah-app-shell.narrow .side-top {
@@ -353,7 +421,6 @@
   }
   .ah-app-shell.narrow .brand b,
   .ah-app-shell.narrow .brand .admin-badge,
-  .ah-app-shell.narrow a.nav-link span,
   .ah-app-shell.narrow button.nav-link .ah-button-label > span:not(.ah-project-glyph),
   .ah-app-shell.narrow .nav-heading,
   .ah-app-shell.narrow .nav-search .ah-button-label > span,
@@ -478,12 +545,31 @@
   }
 }
 .ah-app-shell .side .brand,
-.ah-app-shell .nav-link[aria-current] {
+:is(.ah-app-shell .nav-link, .ah-nav-preview .ah-nav-entry)[aria-current] {
   color: var(--ah-accent-fg);
 }
-.ah-app-shell .side .nav-link[aria-current] {
+:is(.ah-app-shell .side .nav-link, .ah-nav-preview .ah-nav-entry)[aria-current] {
   background: var(--ah-bg-tint);
   font-weight: 550;
+}
+/* A group reads like the title above the projects. */
+:is(.ah-app-shell .side, .ah-nav-preview) :is(.ah-menu-caption, .ah-menu-heading) {
+  padding-inline: 11px;
+  font-weight: 480;
+}
+:is(.ah-app-shell .side, .ah-nav-preview) .ah-menu {
+  --kijun-menu-step: calc(var(--kijun-menu-mark) + 11px);
+}
+/* The rail is sticky and paints below the page. Raise it while a flyout crosses its edge. */
+.ah-app-shell .side:has(.ah-menu-flyout) {
+  z-index: var(--ah-layer-menu);
+}
+.ah-app-shell .side .ah-menu-flyout {
+  /* Clear the padding of the rail, so that the two edges stay apart. */
+  margin-inline-start: 10px;
+}
+.ah-app-shell .side .ah-menu-flyout .ah-menu-heading {
+  padding-inline: var(--ah-space-12);
 }
 .ah-app-shell.narrow .side .nav-link,
 .ah-app-shell.narrow .nav-search {
@@ -536,7 +622,8 @@
   border-radius: var(--ah-control-radius);
 }
 @media (min-width: 801px) {
-  .ah-app-shell.narrow .side-bottom.nav .switch-app {
+  .ah-app-shell.narrow .side-bottom.nav .switch-app,
+  .ah-app-shell.narrow .side .ah-menu-trigger {
     flex-direction: column;
     gap: 3px;
     height: 54px;
@@ -597,12 +684,12 @@
   overflow-wrap: anywhere;
   white-space: normal;
 }
-.ah-app-shell .nav-link {
+:is(.ah-app-shell .nav-link, .ah-nav-preview .ah-nav-entry) {
   min-height: 36px;
   height: auto;
   overflow-wrap: anywhere;
 }
-.ah-app-shell .nav-link > span,
+:is(.ah-app-shell .nav-link, .ah-nav-preview .ah-nav-entry) > span,
 .ah-app-shell .nav-link .ah-button-label > span {
   min-width: 0;
   overflow-wrap: anywhere;
@@ -661,4 +748,41 @@
   .ah-app-shell .project-picker .ah-button-label > svg:not(:last-child) {
     display: none;
   }
+}
+/* A picture of the navigation for the page that configures it. The entries share the rules of
+   the sidebar above. They have a name of their own, because the page around the picture has a
+   sidebar too, which may be folded or hidden. */
+.ah-nav-preview > div {
+  display: flex;
+  gap: var(--ah-space-16);
+}
+.ah-nav-preview > div > div {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ah-space-6);
+  width: 228px;
+  min-width: 0;
+  color: var(--ah-text-muted);
+  font-size: var(--ah-type-caption);
+}
+.ah-nav-preview > div > :first-child {
+  flex: none;
+  width: var(--ah-rail-width);
+}
+.ah-nav-preview .ah-menu[data-direction] {
+  flex: 1;
+  flex-wrap: nowrap;
+  gap: 3px;
+  padding: 11px;
+  border: 1px solid var(--ah-border-default);
+  border-radius: var(--ah-radius-panel);
+  background: var(--ah-bg-rail);
+}
+.ah-nav-preview .ah-menu[data-collapsed] {
+  padding-inline: 9px;
+}
+.ah-nav-preview .ah-menu[data-collapsed] .ah-nav-entry {
+  justify-content: center;
+  gap: 3px;
+  padding: 0;
 }

@@ -6,7 +6,9 @@ import { configIssues, options } from '../scripts/browser/config.mjs'
 import { uiPlan, checkUIConfig } from '../scripts/preflight.mjs'
 import { pageStructure } from '../scripts/page-structure.mjs'
 import { auditFile } from '../scripts/project-rules.mjs'
+import { lookupDesign } from '../scripts/design-data.mjs'
 import index from '../dist/agent-index.json' with { type: 'json' }
+import catalog from '../dist/catalog.json' with { type: 'json' }
 
 const react = index.items.filter((i) => i.kind === 'react')
 const policy = {
@@ -29,23 +31,30 @@ export default function Home(){ return <Inbox {...settings}>{panel}</Inbox> }`
 const ui = readFileSync('examples/application/kijun.application.mjs', 'utf8')
 const rules = (source, name) => file(source, name).issues.map((x) => x.rule)
 const check = (rows, page = root) => pageStructure(rows, { home: page })
-test('三个外框与七种内容独立选型，旧版参数保持有效', () => {
+test('四个外框与八种内容独立选型，旧版参数保持有效', () => {
   assert.deepEqual(index.pageContracts, contracts)
-  assert.equal(Object.keys(contracts.rules).length, 14)
+  assert.deepEqual(Object.keys(contracts.frames), ['app', 'embedded', 'hosted', 'standalone'])
+  assert.equal(Object.keys(contracts.contents).length, 8)
+  assert.equal(Object.keys(contracts.rules).length, 15)
   for (const frame of Object.keys(contracts.frames))
     for (const content of Object.keys(contracts.contents)) {
       const plan = uiPlan({ frame, content })
+      const usesShell = ['app', 'embedded'].includes(frame)
       assert.equal(plan.executed, false)
       assert.equal(!!plan.shell, frame === 'app')
-      assert.equal(!!plan.queue, content === 'queue' && frame === 'app')
+      assert.equal(!!plan.queue, content === 'queue' && usesShell)
+      assert.equal('app-frame' in plan.page.rules, frame === 'app')
+      assert.equal('embedded-frame' in plan.page.rules, frame === 'embedded')
       assert.equal('app-toggle' in plan.page.rules, frame === 'app')
       assert.equal('account-menu' in plan.page.rules, frame === 'app')
-      assert.equal('queue-title' in plan.page.rules, content === 'queue' && frame === 'app')
-      assert.equal('embedded-queue' in plan.page.rules, content === 'queue' && frame !== 'app')
-      assert.equal(
-        'page-heading' in plan.page.rules,
-        frame === 'app' && !['queue', 'custom'].includes(content),
-      )
+      assert.equal('queue-title' in plan.page.rules, content === 'queue' && usesShell)
+      assert.equal('embedded-queue' in plan.page.rules, content === 'queue' && !usesShell)
+      assert.equal('page-heading' in plan.page.rules, usesShell && !['queue', 'custom'].includes(content))
+      assert.equal(plan.references.includes('design/embedded'), frame === 'embedded')
+      assert.equal(plan.references.includes('design/navigation-config'), frame === 'app')
+      assert.equal(plan.references.includes('design/portal'), content === 'portal')
+      assert.equal(plan.examples[0]?.id === 'compose--portal-home', content === 'portal')
+      for (const id of plan.references) assert.ok(lookupDesign({ db: index, catalog }, 'show', id), id)
     }
   assert.deepEqual(resolvePage('shell').required, ['AppShell', 'QueuePage'])
   assert.deepEqual(resolvePage('queue').required, ['SplitView'])
@@ -78,6 +87,8 @@ test('登记页校验范围、文件、能力、路由和命令，拒绝降级�
     { capabilities: { account: 0 } },
     { capabilities: { orders: true } },
     { frame: 'hosted', capabilities: { project: true } },
+    { frame: 'embedded', capabilities: { account: true } },
+    { frame: 'embedded', capabilities: { theme: true } },
   ])
     assert.throws(() => pageRegistry({ home: { ...root, ...change } }))
   for (const change of [
@@ -95,9 +106,14 @@ test('登记页校验范围、文件、能力、路由和命令，拒绝降级�
     true,
   )
   assert.equal(
-    configIssues({ frame: 'standalone', content: 'detail', shell: {} }).some((s) => s.path === 'shell'),
-    true,
+    configIssues({ frame: 'embedded', content: 'queue' }).some((s) => s.path === 'queue.rows'),
+    false,
   )
+  for (const frame of ['standalone', 'embedded'])
+    assert.equal(
+      configIssues({ frame, content: 'detail', shell: {} }).some((s) => s.path === 'shell'),
+      true,
+    )
   assert.equal(
     configIssues({ frame: 'app', content: 'detail', queue: { rows: 'x' } }).some((s) => s.path === 'queue'),
     true,
@@ -163,13 +179,41 @@ test('应用根、跨模块别名、包装、宿主与匿名合法。只有未�
   assert.deepEqual(unknown.issues, [])
   assert.ok(unknown.targets.some((t) => t.target === 'resolve-layout'))
 })
+test('内嵌页面与完整应用共用外框，登记方式与代码相反时报错', () => {
+  const page = { ...root, content: 'custom', capabilities: { account: false } }
+  const body = file(
+    "import {PageHeader} from '@douglas-agent/kijun'; export const p=<PageHeader title='报告'/>",
+  )
+  const found = (props, frame) => {
+    const shell = file(
+      `import {AppShell} from '@douglas-agent/kijun'
+      export const Root=({children})=><AppShell workspace="团队" navigation={links} ${props}>{children}</AppShell>`,
+      'src/Root.tsx',
+    )
+    assert.deepEqual(shell.issues, [], props)
+    return check([shell, body], { ...page, frame }).issues.map((r) => r.rule)
+  }
+  for (const props of ['embedded', 'embedded={true}']) {
+    assert.deepEqual(found(props, 'app'), ['app-frame'], props)
+    assert.deepEqual(found(props, 'embedded'), [], props)
+  }
+  for (const props of ['', 'embedded={false}', 'embedded={undefined}']) {
+    assert.deepEqual(found(props, 'app'), [], props)
+    assert.deepEqual(found(props, 'embedded'), ['embedded-frame'], props)
+  }
+  // The address decides, or a spread may set the property. The browser settles those.
+  for (const props of ['embedded={framed}', '{...rest}', 'embedded {...rest}'])
+    for (const frame of ['app', 'embedded']) assert.deepEqual(found(props, frame), [], props)
+})
 test('来源、可访问名称、隐藏与重复布局检查都有最小反例', () => {
   const code = (jsx) =>
     `import {AppShell as A,QueuePage as Q, AccountMenu, SplitView,QueryTable,Grid} from '@douglas-agent/kijun'; const o=${jsx}`
   const cases = [
     ['<A {...p}><A {...q}/></A>', 'app-frame'],
     ['<><A {...p}/><A {...q}/></>', 'app-frame'],
+    ['<A {...p}><A embedded={false} workspace="a" navigation={nav}>{page}</A></A>', 'app-frame'],
     ['<A navigation={[]} workspace="a"/>', 'app-frame'],
+    ['<A embedded={false} navigation={[]} workspace="a">{page}</A>', 'app-frame'],
     ['<div hidden><A {...p}/></div>', 'hidden-layout'],
     ['<div style={{display:"none"}}><A {...p}/></div>', 'hidden-layout'],
     ['false && <Q {...p}/>', 'hidden-layout'],
@@ -187,6 +231,9 @@ test('来源、可访问名称、隐藏与重复布局检查都有最小反例',
   for (const [sample, rule] of cases) assert.ok(rules(code(sample)).includes(rule), rule + ' ' + sample)
   for (const sample of [
     'ok ? <A {...p}/> : <A {...q}/>',
+    '<A {...p}><A embedded workspace="a" navigation={nav}>{page}</A></A>',
+    '<A {...p}><A embedded={framed} {...q}/></A>',
+    '<A embedded workspace="a" navigation={[]}>{page}</A>',
     '<div role="group" aria-label="abc"/>',
     '<Grid columns={2}><Q {...p}/><aside/></Grid>',
     '<Grid columns={2}><Q {...p}/>{aside}</Grid>',

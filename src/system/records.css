@@ -56,6 +56,11 @@
   letter-spacing: -0.04em;
   margin: 0;
 }
+/* A page change moves focus here so that reading starts at the title. It takes no input, so it shows no ring. */
+.ah-page-header h1:focus,
+.ah-queue-page h1:focus {
+  outline: none;
+}
 .ah-page-header .app-desc {
   font-size: var(--ah-type-control);
   gap: 9px 18px;

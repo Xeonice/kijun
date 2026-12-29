@@ -58,12 +58,123 @@
   margin-bottom: var(--ah-space-8);
   flex-wrap: wrap;
 }
+/* A page heading is 23px, so a section title stays below it at either level.
+   The low weight lets a layout keep its own title style. */
+:where(.ah-card-top, .ah-card-name) > :is(h2, h3) {
+  margin: 0;
+  font-size: var(--ah-type-label);
+  font-weight: var(--ah-weight-semibold);
+}
+/* The name keeps a readable width. Below it the action moves to the next line. */
+.ah-card-name {
+  flex: 1 1 140px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ah-card-name > div {
+  margin-top: var(--ah-space-2);
+  color: var(--ah-text-muted);
+  font-size: var(--ah-type-meta);
+}
+/* A card with its own icon is one of a few large ones that fill a page. */
+.ah-card[data-icon] {
+  display: flex;
+  flex-direction: column;
+  padding: var(--ah-space-20);
+}
+.ah-card[data-icon][data-compact='true'] {
+  padding: var(--ah-space-12);
+}
+.ah-card[data-icon] > .ah-card-top {
+  gap: var(--ah-space-14);
+  margin-bottom: var(--ah-space-20);
+}
+.ah-card[data-icon] > .ah-card-top > .ah-card-name > :is(h2, h3, strong) {
+  font-size: var(--ah-type-section);
+  font-weight: var(--ah-weight-semibold);
+  letter-spacing: -0.02em;
+}
+/* Cards in one row share a height, so their last sections line up. */
+.ah-card[data-icon] > .ah-card-body {
+  flex: 1;
+}
+.ah-card[data-icon] > .ah-card-foot {
+  margin-top: var(--ah-space-20);
+}
+/* That section is a label with one line below it, a record or a sentence.
+   Both keep their height, whether or not there is an action beside the label. */
+.ah-card[data-icon] > .ah-card-foot > .ah-flex {
+  min-height: var(--ah-button-sm);
+  color: var(--ah-text-muted);
+  font-size: 12.5px;
+}
+/* The words of that action end where the rows below end. Its hover area reaches past them. */
+.ah-card[data-icon] > .ah-card-foot > .ah-flex > .ah-button[data-variant='quiet']:last-child {
+  margin-inline-end: -11px;
+}
+.ah-card[data-icon] > .ah-card-foot > .ah-type {
+  display: flex;
+  align-items: center;
+  min-height: var(--ah-space-40);
+  color: var(--ah-text-muted);
+  font-size: var(--ah-type-meta);
+}
+.ah-card-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--ah-space-44);
+  height: var(--ah-space-44);
+  border: 1px solid var(--ah-border-default);
+  border-radius: 10px;
+  background: var(--ah-bg-tint);
+}
 .ah-card-foot {
   margin-top: var(--ah-space-12);
   padding-top: var(--ah-space-12);
   border-top: 1px solid var(--ah-border-subtle);
   font-size: var(--ah-type-meta);
   color: var(--ah-text-secondary);
+}
+/* A section of a page. The title row and the foot reach both edges of the card.
+   In a row of cards the shorter one grows, and its foot stays at the bottom. */
+.ah-card[data-divided] {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+}
+.ah-card[data-divided] > .ah-card-top {
+  box-sizing: border-box;
+  min-height: 51px;
+  margin: 0;
+  padding: 10px var(--ah-space-20);
+  border-bottom: 1px solid var(--ah-border-subtle);
+  color: var(--ah-text-muted);
+  font-size: 12.5px;
+}
+.ah-card[data-divided] > .ah-card-top > :is(h2, h3, strong) {
+  color: var(--ah-text-primary);
+  font-size: 16px;
+  font-weight: 570;
+}
+.ah-card[data-divided] > .ah-card-body {
+  flex: 1;
+  padding: var(--ah-space-20);
+}
+/* Rows bring a padding of their own, so the list starts and ends at the one of the card. */
+.ah-card[data-divided] > .ah-card-body > .ah-records:first-child {
+  margin-block-start: calc(-1 * var(--ah-space-12));
+}
+.ah-card[data-divided] > .ah-card-body > .ah-records:last-child {
+  margin-block-end: calc(-1 * var(--ah-space-12));
+}
+.ah-card[data-divided] > .ah-card-foot {
+  margin: 0;
+  padding: 14px var(--ah-space-20);
+  background: var(--ah-bg-canvas);
+  border-radius: 0 0 calc(var(--ah-radius-panel) - 1px) calc(var(--ah-radius-panel) - 1px);
+  color: var(--ah-text-muted);
+  font-size: 12.5px;
 }
 .ah-collapse[data-plain='false'] {
   padding: var(--ah-space-4);
@@ -95,6 +206,51 @@
 }
 .ah-descriptions dd {
   margin: var(--ah-space-4) 0 0;
+}
+/* The name and its value stand at the two ends of a row. */
+.ah-descriptions[data-variant='rows'] {
+  /* Beside something taller the rows keep their height. */
+  align-content: start;
+  gap: 0;
+}
+.ah-descriptions[data-variant='rows'] > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--ah-space-2) var(--ah-space-10);
+  padding-block: var(--ah-space-14);
+  border-block-end: 1px solid var(--ah-border-subtle);
+}
+.ah-descriptions[data-variant='rows'] dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-weight: var(--ah-weight-medium);
+}
+/* A card has a padding of its own, so the rows start and end at it. */
+.ah-card-body > .ah-descriptions[data-variant='rows'] > div:first-child {
+  padding-block-start: 0;
+}
+.ah-card-body > .ah-descriptions[data-variant='rows']:last-child > div:last-child {
+  padding-block-end: 0;
+  border: 0;
+}
+/* The line before the first item of every row falls outside and is cut off. */
+.ah-descriptions[data-variant='strip'] {
+  gap: var(--ah-space-14) 0;
+  overflow: hidden;
+  padding-block: 15px;
+  background: var(--ah-bg-canvas);
+  border-radius: var(--ah-radius-item);
+}
+.ah-descriptions[data-variant='strip'] > div {
+  min-width: 0;
+  margin-inline-start: -1px;
+  padding-inline: var(--ah-space-20);
+  border-inline-start: 1px solid var(--ah-border-default);
+}
+.ah-descriptions[data-variant='strip'] dd {
+  overflow-wrap: anywhere;
+  font-weight: var(--ah-weight-medium);
 }
 .ah-statistic {
   display: grid;

@@ -12,7 +12,7 @@ import {
 } from 'react'
 import { ArrowLeft, ArrowRight, ChevronDown, ChevronRight, Check } from 'lucide-react'
 import { Button, Checkbox, Field, SelectField } from './core.js'
-import { useLayer, usePopup, useValue, type ChoiceOption, type Branch } from './shared.js'
+import { revealInList, useLayer, usePopup, useValue, type ChoiceOption, type Branch } from './shared.js'
 
 export type CommandSearchProps = {
   /** 搜索输入框的可访问名称。 */
@@ -256,13 +256,13 @@ function Suggestions({
     </div>
   )
 }
-function flat(
-  nodes: readonly Branch[],
-  parents: string[] = [],
-): { node: Branch; parents: string[]; pos: number; count: number }[] {
+function flat<Node extends { value: string; children?: readonly Node[] }>(
+  nodes: readonly Node[],
+  parents: Node[] = [],
+): { node: Node; parents: Node[]; pos: number; count: number }[] {
   return nodes.flatMap((node, i) => [
     { node, parents, pos: i + 1, count: nodes.length },
-    ...flat(node.children ?? [], [...parents, node.value]),
+    ...flat(node.children ?? [], [...parents, node]),
   ])
 }
 
@@ -364,12 +364,21 @@ export function Cascader({ label, options, value, defaultValue = [], onChange, d
   )
 }
 
+/** 树中的一个节点。 */
+export type TreeNode = ChoiceOption & {
+  /** 名称前的图标，用来区分节点类型。 */
+  icon?: ReactNode
+  /** 名称后的状态或说明，靠右显示。 */
+  suffix?: ReactNode
+  /** 下级节点。 */
+  children?: readonly TreeNode[]
+}
 export type TreeProps = {
   /** 整棵树的无障碍名称。 */
   label: string
-  /** 全树标识唯一，用 children 建立父子关系。 */
-  items: readonly Branch[]
-  /** 当前受控选中值。 */
+  /** 全树标识唯一，用 children 建立父子关系。icon 和 suffix 补充类型与状态。 */
+  items: readonly TreeNode[]
+  /** 当前受控选中值。改变后自动展开到它所在的位置。 */
   value?: string
   /** 初次选中的节点，自动展开其祖先。 */
   defaultValue?: string
@@ -379,6 +388,8 @@ export type TreeProps = {
   disabled?: boolean
   /** 默认展开的分支标识。 */
   defaultExpanded?: readonly string[]
+  /** 选中后在另一块区域显示内容时，传那块区域的 ID。当前行改用队列的选中样式，不再打勾。 */
+  controls?: string
 }
 /** 浏览和选择有明确父子关系的资源。 焦点与选中分离，保留已展开的上下文，资源标识在整棵树中唯一。 */
 export function Tree({
@@ -389,16 +400,28 @@ export function Tree({
   onChange,
   disabled,
   defaultExpanded = [],
+  controls,
 }: TreeProps) {
   const [selected, select] = useValue(value, defaultValue, onChange)
   const all = flat(items)
-  const [expanded, expand] = useState<readonly string[]>(() => [
-    ...defaultExpanded,
-    ...(all.find((r) => r.node.value === selected)?.parents ?? []),
-  ])
+  const path = all.find((r) => r.node.value === selected)?.parents.map((node) => node.value) ?? []
+  const place = [...path, selected].join('\n')
+  const [expanded, expand] = useState<readonly string[]>(() => [...defaultExpanded, ...path])
   const [active, set] = useState(selected)
+  const [shown, show] = useState(place)
+  // The application selected another node or moved this one. A branch the user closed stays closed.
+  if (shown !== place) {
+    show(place)
+    set(selected)
+    expand([...expanded, ...path])
+  }
   const nodes = useRef(new Map<string, HTMLLIElement>())
-  const visible = all.filter((entry) => entry.parents.every((id) => expanded.includes(id)))
+  // A list beside its panel scrolls on its own. Show the entry the application opened.
+  useLayoutEffect(() => {
+    const item = controls && nodes.current.get(selected)
+    if (item) revealInList(item)
+  }, [controls, place, selected])
+  const visible = all.filter((entry) => entry.parents.every((node) => expanded.includes(node.value)))
   const current = visible.some((r) => r.node.value === active) ? active : visible[0]?.node.value
   const focus = (key?: string) => {
     if (key) {
@@ -409,12 +432,13 @@ export function Tree({
   const toggle = (key: string) =>
     expand((old) => (old.includes(key) ? old.filter((k) => k !== key) : [...old, key]))
   return (
-    <ul className="ah-kit ah-tree" role="tree" aria-label={label}>
+    <ul className="ah-kit ah-tree" role="tree" aria-label={label} data-controls={!!controls || undefined}>
       {visible.map(({ node, parents, pos, count }, index) => {
         const key = node.value,
           sub = !!node.children?.length,
           open = sub && expanded.includes(key),
           blocked = !!disabled || !!node.disabled
+        const indent = { paddingInlineStart: 'calc(var(--ah-space-16) * ' + parents.length + ')' }
         const choose = () => {
           if (!blocked) select(key)
         }
@@ -439,7 +463,7 @@ export function Tree({
               break
             case 'ArrowLeft':
               if (open) toggle(key)
-              else focus(visible[index]?.parents.at(-1))
+              else focus(parents.at(-1)?.value)
               break
             case 'Enter':
             case ' ':
@@ -457,10 +481,11 @@ export function Tree({
             aria-level={parents.length + 1}
             aria-posinset={pos}
             aria-setsize={count}
-            style={{ paddingInlineStart: 'calc(var(--ah-space-16) * ' + parents.length + ')' }}
+            style={controls ? undefined : indent}
             aria-expanded={sub ? open : undefined}
             aria-disabled={blocked}
             aria-selected={selected === key}
+            aria-controls={controls}
             tabIndex={current === key ? 0 : -1}
             ref={(el) => {
               if (el) nodes.current.set(key, el)
@@ -472,21 +497,20 @@ export function Tree({
             onKeyDown={move}
           >
             <div
+              style={controls ? indent : undefined}
               onClick={(e) => {
                 focus(key)
                 if (sub && (e.target as Element).closest('[data-expand]')) toggle(key)
                 else choose()
               }}
             >
-              {sub ? (
-                <span data-expand="true" aria-hidden="true">
-                  {open ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
-                </span>
-              ) : (
-                <span />
-              )}
+              <span data-expand={sub || undefined} aria-hidden="true">
+                {sub && (open ? <ChevronDown size={15} /> : <ChevronRight size={15} />)}
+              </span>
+              {node.icon}
               {node.label}
-              {selected === key && <Check size={14} aria-hidden="true" />}
+              {!controls && selected === key && <Check size={14} aria-hidden="true" />}
+              {node.suffix && <small>{node.suffix}</small>}
             </div>
           </li>
         )

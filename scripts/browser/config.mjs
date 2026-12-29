@@ -1,4 +1,4 @@
-import { contractFields, contractErrors, isExplicit, routeOK } from './contracts.mjs'
+import { contractFields, contractErrors, isExplicit, routeOK, usesShell } from './contracts.mjs'
 import { createServer } from 'node:http'
 import { readFileSync, realpathSync, statSync, lstatSync } from 'node:fs'
 import { resolve, relative, isAbsolute, extname, sep } from 'node:path'
@@ -77,9 +77,9 @@ export function configIssues(config, isFunction = (value) => typeof value === 'f
   for (const name of Object.keys(config)) if (!fields.has(name)) flag(name, '未知字段')
   if (isExplicit(config)) {
     issues.push(...contractErrors(config))
-    if ('shell' in config && config.frame !== 'app') flag('shell', '宿主和独立单页无需声明应用外框')
+    if ('shell' in config && config.frame !== 'app') flag('shell', '只有完整应用需要声明外框')
     if ('queue' in config && config.content !== 'queue') flag('queue', '仅供队列页面使用')
-    if (config.content === 'queue' && config.frame !== 'app' && !config.queue)
+    if (config.content === 'queue' && !usesShell(config.frame) && !config.queue)
       flag('queue.rows', '嵌入队列需声明行选择器')
   } else if ('route' in config && !routeOK(config.route)) flag('route', '请使用本地路径')
   if (!validString(config.ready)) flag('ready', '请指定应用就绪时可见的 CSS 选择器')

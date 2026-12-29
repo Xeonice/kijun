@@ -71,3 +71,9 @@
   > .fc-live {
   max-width: min(100%, 32rem);
 }
+/* These two size their content by their own width. Fit-content would fold them to nothing,
+   whichever component the example belongs to. */
+.fc-details .g-demo > .fc-live:has(.ah-split, .ah-layout) {
+  width: 100%;
+  max-width: 100%;
+}

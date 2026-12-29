@@ -1,8 +1,30 @@
 'use client'
-import { useId, useLayoutEffect, useRef, type ReactNode, type Ref } from 'react'
-import { Check, ChevronDown, ChevronRight, ChevronLeft } from 'lucide-react'
+import {
+  useContext,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+  type ReactNode,
+  type Ref,
+} from 'react'
+import { ArrowUpRight, Check, ChevronDown, ChevronRight, ChevronLeft, FileText, Folder } from 'lucide-react'
 import { Button, IconButton } from './core.js'
-import { usePopup, useValue, clamp, type ChoiceOption, type LinkItem } from './shared.js'
+import { Badge } from './content.js'
+import {
+  OpenGroups,
+  isGroup,
+  isModified,
+  revealInList,
+  usePopup,
+  useValue,
+  clamp,
+  type ChoiceOption,
+  type LinkItem,
+  type OpenGroupsState,
+} from './shared.js'
 
 export type AnchorProps = {
   /** 给出当前页目录的名称。 */
@@ -107,14 +129,34 @@ export type DropdownProps = {
 }
 // Keep the focused choice visible without scrolling an embedding document.
 // A fixed menu may still be waiting for its asynchronous viewport placement.
-function focusChoice(item: HTMLButtonElement) {
+function focusChoice(item: HTMLElement) {
   item.focus({ preventScroll: true })
-  const menu = item.parentElement
+  const menu = item.closest<HTMLElement>('.ah-dropdown')
   if (!menu) return
   const row = item.getBoundingClientRect()
   const frame = menu.getBoundingClientRect()
   if (row.top < frame.top) menu.scrollTop += row.top - frame.top - menu.clientTop
   else if (row.bottom > frame.bottom) menu.scrollTop += row.bottom - frame.bottom + menu.clientTop
+}
+const choicesOf = (root: HTMLElement | null) =>
+  Array.from(root?.querySelectorAll<HTMLElement>('.ah-dropdown :is(button:enabled, a[href])') ?? [])
+// Every popup list moves with the same keys, whether it holds actions or links.
+function moveChoice(event: KeyboardEvent, root: HTMLElement | null) {
+  const all = choicesOf(root)
+  const index = all.indexOf(event.target as HTMLElement)
+  const next =
+    event.key === 'Home'
+      ? 0
+      : event.key === 'End'
+        ? all.length - 1
+        : event.key === 'ArrowUp'
+          ? (index + all.length - 1) % all.length
+          : event.key === 'ArrowDown'
+            ? (index + 1) % all.length
+            : -1
+  if (next < 0) return
+  event.preventDefault()
+  focusChoice(all[next])
 }
 
 /** 收纳一组低频且上下文明确的操作。 触发器说明对象，危险动作选中后另行确认。 */
@@ -138,16 +180,14 @@ export function Dropdown({
     last = useRef(false)
   const choice = items.find((item) => item.value === value)?.label
   const name = children == null && choice && !label.includes(choice) ? choice + '，' + label : label
-  const enabled = () =>
-    Array.from(root.current?.querySelectorAll<HTMLButtonElement>('[role=menu] > button:enabled') ?? [])
   useLayoutEffect(() => {
     if (open) {
-      const choices = enabled()
+      const choices = choicesOf(root.current)
       const selected = choices.find((button) => button.getAttribute('aria-checked') === 'true')
       const chosen = last.current ? choices.at(-1) : (selected ?? choices[0])
       if (chosen) focusChoice(chosen)
     }
-  }, [open])
+  }, [open, root])
   return (
     <div className="ah-kit ah-popup" ref={root}>
       <Button
@@ -187,24 +227,7 @@ export function Dropdown({
           style={{ width, position: fixed ? 'fixed' : undefined }}
           aria-label={label}
           role="menu"
-          onKeyDown={(e) => {
-            const all = enabled(),
-              index = all.indexOf(e.target as HTMLButtonElement)
-            const next =
-              e.key === 'Home'
-                ? 0
-                : e.key === 'End'
-                  ? all.length - 1
-                  : e.key === 'ArrowUp'
-                    ? (index + all.length - 1) % all.length
-                    : e.key === 'ArrowDown'
-                      ? (index + 1) % all.length
-                      : -1
-            if (next >= 0) {
-              e.preventDefault()
-              focusChoice(all[next])
-            }
-          }}
+          onKeyDown={(e) => moveChoice(e, root.current)}
         >
           {header}
           {items.map((item) => (
@@ -232,6 +255,162 @@ export function Dropdown({
   )
 }
 
+/** 导航中的一个页面。 */
+export type MenuLink = LinkItem & {
+  /** 名称前的图标。 */
+  icon?: ReactNode
+  /** 待处理的数量，为 0 时不显示。分组收起时，在分组那一行显示藏起来的合计。 */
+  count?: number
+  /** 名称后的其他标记。 */
+  suffix?: ReactNode
+  /** 只显示图标或需要补充说明时的完整名称。 */
+  accessibleLabel?: string
+  /** 代替图标和名称的内容，不嵌套其他可点击控件。 */
+  content?: ReactNode
+  /** 属于其他系统。在新标签页打开，不触发 onNavigate。 */
+  external?: boolean
+}
+// Code written for a flat list reads and sets these on every entry. A group ignores them.
+type FlatFields = Partial<Pick<MenuLink, 'current' | 'title' | 'suffix' | 'accessibleLabel' | 'content'>>
+/** 一组页面。第一级写成小标题，分组里的分组是一行，箭头在图标的位置。点击只展开或收起，不跳转。 */
+export type MenuGroup = FlatFields & {
+  /** 分组名称，同一层内不重复。 */
+  label: string
+  /** 分组里的页面和下一层分组，最多再分一层。没有页面时整组不显示。 */
+  children: readonly (MenuLink | MenuGroup)[]
+  /** 首次显示时是否展开。第一级默认收起，分组里的分组默认展开。当前页所在的分组不用写，默认就是展开的。 */
+  defaultOpen?: boolean
+  /** 只显示图标时，代表第一级的分组。平时不显示。 */
+  icon?: ReactNode
+  /** 只显示图标时，写在第一级分组的图标下面，最多 3 个字。省略时用 label。 */
+  short?: string
+  /** 分组不是页面。需要概览页时放在第一个。 */
+  href?: undefined
+}
+
+type MenuEntry = MenuLink | MenuGroup
+type MenuPlace = { link: MenuLink; groups: readonly string[] }
+const waiting = (count = 0) => (count ? '，' + count + ' 项待处理' : '')
+
+// Two groups may hold a group of the same name, so a nested one is known by its whole path.
+// No name contains the character between the parts.
+const STEP = '\0'
+const keyOf = (item: MenuGroup, parent?: string) =>
+  parent === undefined ? item.label : parent + STEP + item.label
+// An entry from a server that is neither a page nor a group is left out.
+const leadsNowhere = (item: MenuLink) => (item.href as string | null | undefined) == null
+// Every page with the groups around it, the outermost first.
+const pagesOf = (items: readonly MenuEntry[], groups: readonly string[] = []): readonly MenuPlace[] =>
+  items.flatMap((item) => {
+    if (isGroup(item)) return pagesOf(item.children, [...groups, keyOf(item, groups.at(-1))])
+    return leadsNowhere(item) ? [] : [{ link: item, groups }]
+  })
+
+// The same address wins. Otherwise take the longest parent address, so that a
+// detail page still marks the list it belongs to. A root such as / or #/ is
+// the parent of every address and only ever matches itself.
+function locate(places: readonly MenuPlace[], address: string) {
+  const plain = (href: string) => href.replace(/([^#/])\/+$/, '$1')
+  const target = plain(address)
+  return places
+    .flatMap((place) => {
+      if (place.link.external) return []
+      const href = plain(place.link.href)
+      const rest = target.startsWith(href) ? target.slice(href.length) : undefined
+      if (rest === undefined || !/^($|[/?#&])/.test(rest)) return []
+      return [{ ...place, page: !rest.startsWith('/'), size: href.length }]
+    })
+    .sort((a, b) => b.size - a.size)[0]
+}
+
+// The pages of a group in a popup, for a rail of icons and for a horizontal bar.
+function MenuFlyout({
+  group,
+  name,
+  current,
+  beside,
+  className,
+  onKeyDown,
+  children,
+}: {
+  group: MenuGroup
+  name: string
+  current: boolean
+  beside: boolean
+  className?: string
+  onKeyDown?: (event: KeyboardEvent<HTMLElement>) => void
+  children: (leave: () => void) => ReactNode
+}) {
+  const { root, trigger, open, setOpen, dismiss } = usePopup('start', true, beside)
+  const id = useId()
+  const last = useRef(false)
+  useLayoutEffect(() => {
+    if (!open) return
+    const choices = choicesOf(root.current)
+    const chosen = last.current
+      ? choices.at(-1)
+      : (choices.find((link) => link.hasAttribute('aria-current')) ?? choices[0])
+    if (chosen) focusChoice(chosen)
+  }, [open, root])
+  // The keys of the list around the trigger keep their meaning.
+  const keys = !beside || !onKeyDown ? ['ArrowDown', 'ArrowUp'] : ['ArrowRight']
+  return (
+    <div className="ah-popup ah-menu-group" ref={root}>
+      <button
+        ref={trigger}
+        type="button"
+        className={['ah-menu-trigger', className].filter(Boolean).join(' ')}
+        title={beside && !open ? name : undefined}
+        aria-label={name}
+        aria-expanded={open}
+        aria-controls={open ? id : undefined}
+        aria-current={current ? 'true' : undefined}
+        onKeyDown={(event) => {
+          if (isModified(event) || !keys.includes(event.key)) return onKeyDown?.(event)
+          event.preventDefault()
+          last.current = event.key === 'ArrowUp'
+          setOpen(true)
+        }}
+        onClick={() => {
+          last.current = false
+          setOpen(!open)
+        }}
+      >
+        {beside && (group.icon ?? <Folder size={19} strokeWidth={1.7} aria-hidden="true" />)}
+        <span>{beside ? (group.short ?? group.label) : group.label}</span>
+        {!beside && <ChevronDown size={15} aria-hidden="true" />}
+      </button>
+      {open && (
+        <div
+          id={id}
+          // A press on the heading keeps the focus here, so Escape still closes the list.
+          tabIndex={-1}
+          className="ah-layer ah-dropdown ah-menu-flyout"
+          data-fixed
+          style={{ position: 'fixed' }}
+          role="group"
+          aria-label={group.label}
+          onKeyDown={(event) => {
+            // With a modifier the keys belong to the browser, such as going back.
+            if (isModified(event)) return
+            if (beside && event.key === 'ArrowLeft') {
+              event.preventDefault()
+              dismiss()
+            } else moveChoice(event, root.current)
+          }}
+        >
+          {beside && (
+            <div className="ah-menu-heading" aria-hidden="true">
+              {group.label}
+            </div>
+          )}
+          {children(dismiss)}
+        </div>
+      )}
+    </div>
+  )
+}
+
 export type MenuProps = {
   /** 区分不同层级的导航区域。 */
   label: string
@@ -239,16 +418,15 @@ export type MenuProps = {
   arrowNavigation?: boolean
   /** 仅滚动当前菜单以显示选中项，保留页面本身的阅读位置。 */
   revealCurrent?: boolean
-  /** 为每个目的地提供链接与标签。复杂条目使用 content 绘制说明，不嵌套其他可点击控件。 */
-  items: readonly (LinkItem & {
-    icon?: ReactNode
-    suffix?: ReactNode
-    accessibleLabel?: string
-    content?: ReactNode
-  })[]
-  /** 导航入口的布局类名，例如折叠侧栏。 */
+  /** 页面写 href，分组写 children。点击分组只展开或收起。复杂条目使用 content 绘制说明，不嵌套其他可点击控件。 */
+  items: readonly (MenuLink | MenuGroup)[]
+  /** 当前页面的地址。传入后忽略各项的 current，详情页会标出地址最接近的上级页面。 */
+  currentHref?: string
+  /** 只显示图标，页面名称改作提示。分组在图标下写短名，点击后在旁边列出页面。 */
+  collapsed?: boolean
+  /** 导航入口的布局类名，例如折叠侧栏。第一级的小标题和弹出的列表不使用。 */
   itemClassName?: string
-  /** 顶栏使用水平排列，侧栏使用垂直排列。 */
+  /** 顶栏使用水平排列，侧栏使用垂直排列。水平排列时分组在下方弹出。 */
   direction?: 'row' | 'column'
   /** 点击后关闭移动目录。自定义路由可通过事件接管普通跳转，保留带修饰键的原生链接行为。 */
   onNavigate?: (href: string, event: React.MouseEvent<HTMLAnchorElement>) => void
@@ -261,6 +439,8 @@ export type MenuProps = {
 export function Menu({
   label,
   items,
+  currentHref,
+  collapsed = false,
   direction = 'column',
   itemClassName,
   onNavigate,
@@ -269,73 +449,218 @@ export function Menu({
   arrowNavigation = false,
   revealCurrent = false,
 }: MenuProps) {
+  const id = useId()
+  const root = useRef<HTMLElement>(null)
   const current = useRef<HTMLAnchorElement>(null)
-  const active = items.findIndex((item) => item.current)
-  const activeHref = items[active]?.href
+  const places = pagesOf(items)
+  const found = currentHref === undefined ? undefined : locate(places, currentHref)
+  const marked = (link: MenuLink) => (currentHref === undefined ? !!link.current : link === found?.link)
+  const active = places.findIndex(({ link }) => marked(link))
+  const here = places[active] as MenuPlace | undefined
+  const activeHref = here?.link.href
+  const holder = here?.groups.at(-1)
+  const nested = places.some(({ groups }) => groups.length > 1)
+  const own = useState<OpenGroupsState>({})
+  const [toggled, toggle] = useContext(OpenGroups) ?? own
+  // A group stays open after its page was left, so the next link does not move away.
+  useLayoutEffect(() => {
+    if (holder === undefined) return
+    const path = holder.split(STEP).map((_, depth, names) => names.slice(0, depth + 1).join(STEP))
+    toggle((all) =>
+      path.every((key) => key in all)
+        ? all
+        : { ...Object.fromEntries(path.map((key) => [key, true])), ...all },
+    )
+  }, [holder, toggle])
+  const opened = useRef<HTMLElement>(null)
+  useLayoutEffect(() => {
+    if (opened.current) revealInList(opened.current)
+    opened.current = null
+  }, [toggled])
   useLayoutEffect(() => {
     const link = current.current
-    const list = link?.parentElement
+    const list = root.current
     if (!revealCurrent || !link || !list) return
     const frame = list.getBoundingClientRect()
     const item = link.getBoundingClientRect()
     if (item.top < frame.top) list.scrollTop += item.top - frame.top
     else if (item.bottom > frame.bottom) list.scrollTop += item.bottom - frame.bottom
-  }, [revealCurrent, active, activeHref, items.length])
+  }, [revealCurrent, active, activeHref, places.length])
+
+  const onKeyDown = arrowNavigation
+    ? (event: KeyboardEvent<HTMLElement>) => {
+        if (isModified(event) || event.nativeEvent.isComposing) return
+        const prev = direction === 'column' ? 'ArrowUp' : 'ArrowLeft'
+        const next = direction === 'column' ? 'ArrowDown' : 'ArrowRight'
+        if (![prev, next, 'Home', 'End'].includes(event.key)) return
+        event.preventDefault()
+        const all = Array.from(
+          root.current?.querySelectorAll<HTMLElement>(
+            'a[href], button:is(.ah-menu-caption, .ah-menu-toggle, .ah-menu-trigger)',
+          ) ?? [],
+        )
+        const index = all.indexOf(event.currentTarget)
+        const target =
+          event.key === prev
+            ? all[index - 1]
+            : event.key === next
+              ? all[index + 1]
+              : all.at(event.key === 'Home' ? 0 : -1)
+        target?.focus()
+      }
+    : undefined
+
+  // Inside a flyout, leave closes it and returns focus before the application navigates.
+  function linkTo(item: MenuLink, leave?: () => void, beside = false) {
+    const reading = marked(item)
+    // An icon alone says neither where it leads nor that it opens a new tab.
+    const bare = collapsed && !leave
+    const full = item.label + waiting(item.count) + (item.external ? '，在新标签页打开' : '')
+    return (
+      <a
+        href={item.href}
+        key={item.href}
+        title={item.title ?? (bare ? full : undefined)}
+        className={leave ? undefined : itemClassName}
+        target={item.external ? '_blank' : undefined}
+        rel={item.external ? 'noopener' : undefined}
+        ref={reading ? current : undefined}
+        onKeyDown={leave ? undefined : onKeyDown}
+        aria-label={item.accessibleLabel ?? (bare || (item.count && !item.content) ? full : undefined)}
+        aria-current={
+          !reading ? undefined : found && !found.page ? 'true' : direction === 'row' ? 'location' : 'page'
+        }
+        onClick={(event) => {
+          if (event.button === 0 && !isModified(event)) leave?.()
+          if (!item.external) onNavigate?.(item.href, event)
+        }}
+      >
+        {item.content ?? (
+          <>
+            {item.icon ??
+              (bare ? (
+                <FileText size={19} strokeWidth={1.7} aria-hidden="true" />
+              ) : (
+                beside && <i className="ah-menu-space" aria-hidden="true" />
+              ))}
+            <span>{item.label}</span>
+            {item.external && (
+              <ArrowUpRight
+                className="ah-menu-external"
+                size={14}
+                strokeWidth={1.7}
+                role="img"
+                aria-label="在新标签页打开"
+              />
+            )}
+            {!!item.count && <Badge label={item.label} count={item.count} subtle />}
+            {item.suffix}
+            {leave && reading && <Check size={15} aria-hidden="true" />}
+          </>
+        )}
+      </a>
+    )
+  }
+
+  // The content of one level. Where a group holds a further group, a page without an icon keeps the
+  // place of the arrow. The names of a level then start on one line in the whole list. A popup shows
+  // a single group, so only that group counts.
+  const level = (
+    entries: readonly MenuEntry[],
+    at: string,
+    parent?: string,
+    leave?: () => void,
+  ): ReactNode => {
+    const holdsGroup = leave
+      ? parent?.includes(STEP) || pagesOf(entries).some(({ groups }) => groups.length > 0)
+      : nested
+    return entries.map((item, index) => {
+      if (isGroup(item)) return groupOf(item, at + '-' + index, parent, leave)
+      return leadsNowhere(item) ? null : linkTo(item, leave, parent !== undefined && holdsGroup)
+    })
+  }
+
+  function groupOf(item: MenuGroup, spot: string, parent?: string, leave?: () => void): ReactNode {
+    const inside = pagesOf(item.children)
+    if (!inside.length) return null
+    const key = keyOf(item, parent)
+    const depth = key.split(STEP).length - 1
+    const holds = !!here?.groups.includes(key)
+    const total = inside.reduce((sum, { link }) => sum + (link.count ?? 0), 0)
+    const named = (count: number) => item.label + waiting(count)
+    if (!depth && (collapsed || direction === 'row'))
+      return (
+        <MenuFlyout
+          key={'group:' + item.label}
+          group={item}
+          name={named(total)}
+          current={holds}
+          beside={direction === 'column'}
+          className={itemClassName}
+          onKeyDown={onKeyDown}
+        >
+          {(close) => level(item.children, spot, key, close)}
+        </MenuFlyout>
+      )
+    // The first level starts closed. What it holds is then seen with one click.
+    const open = toggled[key] ?? (holds || (item.defaultOpen ?? depth > 0))
+    // Closing a group never hides where the reader is, so its current page stays.
+    const kept = !open && holds ? here?.link : undefined
+    const rest = open ? 0 : total - (kept?.count ?? 0)
+    const arrow = <ChevronRight size={14} strokeWidth={1.7} aria-hidden="true" />
+    return (
+      <div
+        key={'group:' + item.label}
+        className={depth ? 'ah-menu-branch' : 'ah-menu-group'}
+        data-rows={open || !!kept}
+      >
+        <button
+          type="button"
+          className={
+            depth
+              ? ['ah-menu-toggle', leave ? undefined : itemClassName].filter(Boolean).join(' ')
+              : 'ah-menu-caption'
+          }
+          aria-label={named(rest)}
+          aria-expanded={open}
+          aria-controls={open || kept ? spot : undefined}
+          onKeyDown={leave ? undefined : onKeyDown}
+          onClick={(event) => {
+            // Safari does not focus a pressed button. The keys of the popup start from this row.
+            if (leave) event.currentTarget.focus({ preventScroll: true })
+            opened.current = open ? null : event.currentTarget.parentElement
+            toggle((all) => ({ ...all, [key]: !open }))
+          }}
+        >
+          {depth > 0 && arrow}
+          <span>{item.label}</span>
+          {!depth && arrow}
+          {rest > 0 && <Badge label={item.label} count={rest} subtle />}
+        </button>
+        {(open || kept) && (
+          <div
+            id={spot}
+            className="ah-menu-children"
+            style={{ '--kijun-menu-depth': depth } as CSSProperties}
+            role="group"
+            aria-label={item.label}
+          >
+            {kept ? linkTo(kept, leave, nested) : level(item.children, spot, key, leave)}
+          </div>
+        )}
+      </div>
+    )
+  }
   const Root = embedded ? 'div' : 'nav'
   return (
     <Root
+      ref={root as Ref<HTMLDivElement>}
       className={'ah-kit ah-menu ' + className}
       data-direction={direction}
+      data-collapsed={collapsed || undefined}
       aria-label={embedded ? undefined : label}
     >
-      {items.map((item) => (
-        <a
-          href={item.href}
-          key={item.href}
-          title={item.title}
-          className={itemClassName}
-          ref={item.current ? current : undefined}
-          onKeyDown={
-            arrowNavigation
-              ? (event) => {
-                  if (
-                    event.altKey ||
-                    event.ctrlKey ||
-                    event.metaKey ||
-                    event.shiftKey ||
-                    event.nativeEvent.isComposing
-                  )
-                    return
-                  const link = event.currentTarget
-                  const prev = direction === 'column' ? 'ArrowUp' : 'ArrowLeft'
-                  const next = direction === 'column' ? 'ArrowDown' : 'ArrowRight'
-                  if (![prev, next, 'Home', 'End'].includes(event.key)) return
-                  event.preventDefault()
-                  const target =
-                    event.key === prev
-                      ? link.previousElementSibling
-                      : event.key === next
-                        ? link.nextElementSibling
-                        : event.key === 'Home'
-                          ? link.parentElement?.firstElementChild
-                          : link.parentElement?.lastElementChild
-                  if (target instanceof link.ownerDocument.defaultView!.HTMLAnchorElement) target.focus()
-                }
-              : undefined
-          }
-          aria-label={item.accessibleLabel}
-          aria-current={item.current ? (direction === 'row' ? 'location' : 'page') : undefined}
-          onClick={(event) => onNavigate?.(item.href, event)}
-        >
-          {item.content ?? (
-            <>
-              {item.icon}
-              <span>{item.label}</span>
-              {item.suffix}
-            </>
-          )}
-        </a>
-      ))}
+      {level(items, id)}
     </Root>
   )
 }

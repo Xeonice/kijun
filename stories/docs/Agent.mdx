@@ -11,20 +11,25 @@ import { ChapterLinks } from '../../.storybook/DocParts'
 
 ## 按页面接入
 
-完整应用先在根布局装配 `AppShell`。传入 account 后，顶栏只显示头像，按 Enter 打开 `AccountMenu`。完整首页直接放 `QueuePage`。嵌入已有宿主的队列使用 `SplitView`。页面组件的使用规则列出检查目标和修复建议。
+先看用户进来要做什么，再选首页。主要去往几个系统时做[门户首页](?path=/docs/设计规范-设计模式-页面模板-门户首页--使用规范)，先看整体是否正常时做概览，有一批对象要逐个处理时直接放 `QueuePage`。
+
+完整应用在根布局装配一次 `AppShell`。传入 account 后，顶栏只显示头像，按 Enter 打开 `AccountMenu`。页面较多时按产品域给[导航分组](?path=/docs/设计规范-设计模式-全局规则-导航配置--使用规范)。整页会被别的系统嵌入时[只留正文](?path=/docs/设计规范-设计模式-全局规则-没有导航的页面--使用规范)。嵌入已有宿主的队列使用 `SplitView`。页面组件的使用规则列出检查目标和修复建议。
 
 ```sh
-npx --no-install kijun preflight ui --frame app --content queue --json
-npx --no-install kijun show kijun-appshell--default --json
-npx --no-install kijun show kijun-appshell--expanded --json
+npx --no-install kijun show design/portal --json
+npx --no-install kijun preflight ui --frame app --content portal --json
+npx --no-install kijun show compose--portal-home --json
+npx --no-install kijun show kijun-appshell--nested --json
 npx --no-install kijun show kijun-accountmenu--opened --json
 ```
 
-在 `kijun.json` 的 pages 中登记入口后，执行 `kijun preflight ui --page home --project --json`。构建后执行 `kijun browser --page home --engine all --record`。各页独立声明外框、内容与能力。只有完整首页需要验证两条可选记录、长详情和滚动返回。其他内容按需使用 `PageHeader`、`RecordBrowser`、`QueryTable`、`EvidenceBlock`、`ChangeSummary`、`DetailLayout`、`FormPreviewLayout` 和 `ReviewLayout`。
+在 `kijun.json` 的 pages 中登记入口后，执行 `kijun preflight ui --page home --project --json`。构建后执行 `kijun browser --page home --engine all --record`。各页独立声明外框、内容与能力。只有队列首页需要验证两条可选记录、长详情和滚动返回。其他内容按需使用 `PageHeader`、`RecordBrowser`、`QueryTable`、`EvidenceBlock`、`ChangeSummary`、`DetailLayout`、`FormPreviewLayout` 和 `ReviewLayout`。
 
 ## 先安装项目规则
 
 按[快速开始](?path=/docs/快速开始--使用规范)安装本地包。在业务项目根目录执行 `npx --no-install kijun init src`。它把[消费方规则](./bundle/examples/AGENTS.md)追加到 `AGENTS.md`，将版本与检查范围写入 `kijun.json`。已有项目可以先加 `--dry-run`。如果 Agent 使用其他规则入口，在该入口引用同一份文件。
+
+需求只到设计稿时也先安装。用真实组件搭一个能打开的页面，数据写成虚构的，缺少的组件列出来。步骤见[开发接入](?path=/docs/手册-08-开发接入--使用规范)的「先出设计稿」。
 
 ## 项目 Skill 与 Context7
 
@@ -41,11 +46,11 @@ npx --no-install kijun skill
 
 ## 预检视觉与交互
 
-单页选 `standalone`，嵌入队列选 `queue`，带完整导航的分栏首页选 `shell`。第一条在动工前查看令牌、布局和交互参照。第二条在构建前检查源码与配置。两者都不会执行项目配置。
+第一条在动工前按外框和内容查看令牌、布局和交互参照。第二条在构建前检查已登记页面的源码与配置。两者都不会执行项目配置。旧参数 `--layout` 继续可用。
 
 ```sh
-npx --no-install kijun preflight ui --layout queue --json
-npx --no-install kijun preflight ui --layout queue --project --config kijun.browser.mjs --json
+npx --no-install kijun preflight ui --frame app --content portal --json
+npx --no-install kijun preflight ui --page home --project --json
 ```
 
 | 预检位置 | 实际检查 |
@@ -114,7 +119,7 @@ npx --no-install kijun token queue-selected
 
 以新增待审批队列为例。先找到 [Queue 文档](?path=/docs/kijun-queue--使用规范)，核对 `items`、`value` 和 `onChange`。按 [SplitView 示例](?path=/story/kijun-splitview--default)联动详情。用[任务收件箱](?path=/story/integration--task-inbox-example)检查项目切换，补充键盘、权限不足和列表为空的故事。
 
-完整首页验证[窄屏主导航](?path=/story/kijun-drawer--navigation)的展开名称和关闭焦点，并用[键盘读到只读详情末行](?path=/story/kijun-splitview--read-only)。用项目自己的交互场景和 `play` 核实控件在实际页面上的反馈。
+完整应用验证[窄屏主导航](?path=/story/kijun-drawer--navigation)的展开名称和关闭焦点，并用[键盘读到只读详情末行](?path=/story/kijun-splitview--read-only)。用项目自己的交互场景和 `play` 核实控件在实际页面上的反馈。
 
 在消费项目用 `npx --no-install kijun check --json` 查看需复核的组件。按项目 Skill 的浏览器手册配置 `kijun.browser.mjs`，再构建应用和项目故事。运行 `npx --no-install kijun browser --json`，在本地报告查看截图和待复核项。弹层、焦点和跨断点改动可加 `--engine all --record`。
 

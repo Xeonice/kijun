@@ -1,6 +1,6 @@
 {
   "name": "@douglas-agent/kijun",
-  "version": "3.5.0",
+  "version": "3.6.0",
   "themeAttribute": "data-theme",
   "themes": [
     "light",
@@ -1852,16 +1852,22 @@
       "anatomy": [
         "导航区",
         "链接",
+        "分组标题",
+        "分组里的分组",
+        "弹出的列表",
         "当前标记"
       ],
       "states": [
         "默认",
         "悬停",
         "当前位置",
-        "聚焦"
+        "聚焦",
+        "分组展开",
+        "分组收起",
+        "只显示图标"
       ],
-      "keyboard": "Tab 逐项聚焦，Enter 跳转，支持浏览器新标签页操作。",
-      "guidance": "跨地址导航保留链接语义，组内只有一个当前项。 展开导航保留可见文字和计数的自然名称。仅图标时再提供 accessibleLabel，切回展开或抽屉时移除覆盖。",
+      "keyboard": "Tab 逐项聚焦，Enter 跳转，支持浏览器新标签页操作。分组用 Enter 或空格展开。列表在旁边或下方弹出时，焦点进入列表，方向键移动，Esc 关闭并回到分组。",
+      "guidance": "跨地址导航保留链接语义，组内只有一个当前项。分组是小标题，只展开或收起，不跳转，概览页放在第一个。分组里的分组是同样高的一行，图标的位置放箭头，里面的页面右移一格，最多分两层。只有一个页面时直接写链接。展开导航保留可见文字和计数的自然名称。仅图标时再提供 accessibleLabel，切回展开或抽屉时移除覆盖。",
       "avoid": "同一对象的即时内容切换请使用 Tabs。",
       "props": [
         [
@@ -1871,13 +1877,23 @@
         ],
         [
           "items",
-          "readonly (LinkItem & {icon?: ReactNode; suffix?:ReactNode})[]",
-          "为每个目的地提供链接、标签及可选的图标和数量。"
+          "readonly (MenuLink | MenuGroup)[]",
+          "页面写 href，分组写 children。可选图标、数量和分组的短名。"
+        ],
+        [
+          "currentHref",
+          "string",
+          "当前页面的地址，详情页标出地址最接近的上级页面。"
+        ],
+        [
+          "collapsed",
+          "boolean",
+          "只显示图标。分组在图标下写短名，点击后在旁边列出页面。"
         ],
         [
           "direction",
           "'row'|'column'",
-          "顶栏使用水平排列，侧栏使用垂直排列。"
+          "顶栏使用水平排列，分组在下方弹出。侧栏使用垂直排列。"
         ],
         [
           "onNavigate",
@@ -1910,7 +1926,15 @@
         "Tabs",
         "Anchor"
       ],
-      "ant": "Menu"
+      "ant": "Menu",
+      "aliases": [
+        "二级导航",
+        "多级菜单",
+        "子菜单",
+        "折叠菜单",
+        "导航分组",
+        "SubMenu"
+      ]
     },
     {
       "name": "Pagination",
@@ -2160,7 +2184,9 @@
       "scene": "admin",
       "purpose": "把同一对象的标题、关键信息与动作组织在一起。",
       "anatomy": [
+        "图标",
         "标题",
+        "说明",
         "可选入口",
         "内容",
         "底部操作"
@@ -2168,16 +2194,28 @@
       "states": [
         "标准",
         "紧凑",
-        "有操作"
+        "有操作",
+        "带图标和说明",
+        "页面分区"
       ],
       "keyboard": "内部链接和按钮分别获取焦点，容器不响应点击。",
-      "guidance": "一个容器讲清一个对象，重复内容保持字段次序一致。",
+      "guidance": "一个容器讲清一个对象，重复内容保持字段次序一致。一页并排几个同类对象时，加图标和一行说明帮人区分。详情页里的一块内容用 divided，标题和附注各占一行。",
       "avoid": "避免整卡点击和内层按钮冲突。",
       "props": [
         [
           "title",
           "ReactNode",
           "概括一个独立对象。"
+        ],
+        [
+          "icon",
+          "ReactNode",
+          "代表这个对象的图标，放在标题前的方块里。用于一页并排几个同类对象的卡片。"
+        ],
+        [
+          "description",
+          "ReactNode",
+          "标题下的一行说明，例如用途或来源。"
         ],
         [
           "extra",
@@ -2203,10 +2241,16 @@
           "headingLevel",
           "2 / 3",
           "为有标题的内容区指定标题级别"
+        ],
+        [
+          "divided",
+          "boolean",
+          "用作页面里的一块内容。标题行和底部各占一行，用线与正文分开。"
         ]
       ],
       "tokens": [
         "--ah-bg-surface",
+        "--ah-bg-tint",
         "--ah-border-default",
         "--ah-radius-panel",
         "--ah-space-16"
@@ -2306,10 +2350,12 @@
       "states": [
         "单列",
         "多列",
+        "逐行",
+        "横条",
         "长文本"
       ],
       "keyboard": "使用原生 dl、dt、dd 关联名称和值。仅操作项可聚焦。",
-      "guidance": "标识符可换行，缺失项说明未配置或不可见。",
+      "guidance": "标识符可换行，缺失项说明未配置或不可见。摘要面板里逐行核对用 rows，详情页顶部的三四项关键信息用 strip。",
       "avoid": "多行同构记录应使用 DataTable。",
       "props": [
         [
@@ -2326,6 +2372,11 @@
           "label",
           "string",
           "说明这一组属性属于哪一个对象。"
+        ],
+        [
+          "variant",
+          "'grid'|'rows'|'strip'",
+          "默认按列排开。rows 一项一行，名称和内容在两端。strip 横排成一条，放在详情页顶部。"
         ]
       ],
       "tokens": [
@@ -3403,18 +3454,22 @@
       "anatomy": [
         "父节点",
         "展开指示",
+        "图标",
+        "名称",
+        "状态或说明",
         "子节点",
         "选中标记"
       ],
       "states": [
         "展开",
         "收起",
+        "悬停",
         "聚焦",
         "选中",
         "不可选"
       ],
       "keyboard": "上下键逐项移动，右键展开或进入子项，左键收起或退回父项，空格或 Enter 选择。",
-      "guidance": "焦点与选中分离，保留已展开的上下文，资源标识在整棵树中唯一。",
+      "guidance": "焦点与选中分离，保留已展开的上下文，资源标识在整棵树中唯一。图标用来区分节点类型，同一类都带或都不带。状态和说明靠右，不拼进名称。程序改变选中项时自动展开到它的位置，用户收起的分支保持收起。旁边有对应的编辑或详情时传 controls。",
       "avoid": "不能只用一串缩进空格表示层级。",
       "props": [
         [
@@ -3424,13 +3479,13 @@
         ],
         [
           "items",
-          "readonly Branch[]",
-          "全树标识唯一，用 children 建立父子关系。"
+          "readonly TreeNode[]",
+          "全树标识唯一，用 children 建立父子关系。icon 和 suffix 补充类型与状态。"
         ],
         [
           "value",
           "string",
-          "当前受控选中值。"
+          "当前受控选中值。改变后自动展开到它所在的位置。"
         ],
         [
           "defaultValue",
@@ -3451,6 +3506,11 @@
           "defaultExpanded",
           "readonly string[]",
           "默认展开的分支标识。"
+        ],
+        [
+          "controls",
+          "string",
+          "选中后在另一块区域显示内容时，传那块区域的 ID。当前行改用队列的选中样式。"
         ]
       ],
       "tokens": [
@@ -3463,7 +3523,12 @@
         "TreeSelect",
         "Menu"
       ],
-      "ant": "Tree"
+      "ant": "Tree",
+      "aliases": [
+        "目录树",
+        "资源树",
+        "层级列表"
+      ]
     },
     {
       "name": "TreeSelect",
@@ -3916,10 +3981,11 @@
       "states": [
         "普通",
         "带操作",
+        "整行进入详情",
         "空态"
       ],
-      "keyboard": "使用原生列表结构，将焦点留给行内可交互元素。",
-      "guidance": "按内容自然增高。迁移旧 List 时为每条记录提供稳定 id。",
+      "keyboard": "使用原生列表结构，将焦点留给行内可交互元素。写了 href 时每行是一条链接，Enter 打开。",
+      "guidance": "按内容自然增高。迁移旧 List 时为每条记录提供稳定 id。每条都有详情时写 href，不再另放一个查看按钮。",
       "avoid": "不要把需要排序和横向比较的数据做成自由列表。",
       "props": [
         [
@@ -3929,8 +3995,8 @@
         ],
         [
           "items",
-          "readonly {id:string;title:ReactNode;description?:ReactNode;action?:ReactNode}[]",
-          "传入对象标识、标题、可选说明和操作。"
+          "readonly {id:string;title:ReactNode;description?:ReactNode;action?:ReactNode;href?:string}[]",
+          "传入对象标识、标题、可选说明和操作。写了 href 时整行可点，action 只放状态或时间。"
         ],
         [
           "empty",
@@ -5162,7 +5228,7 @@
       "category": "Kijun 专用",
       "kind": "react",
       "scene": "home",
-      "purpose": "在完整应用的根布局使用一次，工作台和后台共享导航、顶栏和账户。",
+      "purpose": "在完整应用的根布局使用一次，工作台和后台共享导航、顶栏和账户。嵌在别的系统里时只显示正文。",
       "anatomy": [
         "导航轨",
         "侧栏调宽",
@@ -5177,16 +5243,33 @@
         "展开",
         "调宽",
         "窄屏抽屉",
-        "匿名"
+        "匿名",
+        "导航分组",
+        "内嵌"
       ],
-      "keyboard": "Tab 从跳至主内容开始。回车展开，焦点随开关移动。分隔柄支持方向键与 Enter。抽屉 Esc 还焦。",
-      "guidance": "桌面导航默认收起为 60px，展开按钮在 56px 顶栏首位，收起按钮与字标同行。默认展开 228px。800px 及以下复用不透明抽屉。项目默认显示首字，同首字可分配不同的项目标志。传入 account 只显示头像入口，队列首页把 QueuePage 作为直接内容。",
-      "avoid": "已有宿主时不要嵌套外框。不要另画展开按钮、常驻身份行和第二层分栏。",
+      "keyboard": "Tab 从跳至主内容开始。回车展开，焦点随开关移动。分隔柄支持方向键与 Enter。抽屉 Esc 还焦。导航分组用 Enter 或空格展开。收起为图标时在旁边弹出页面列表，焦点进入列表，方向键移动，Esc 关闭并还焦。",
+      "guidance": "桌面导航默认收起为 60px，展开按钮在 56px 顶栏首位，收起按钮与字标同行。默认展开 228px。800px 及以下复用不透明抽屉。页面都带图标，不分组的页面排在最前。分组是小标题，点击只展开或收起，不跳转。分组里可以再分一层，它是和页面同样高的一行，图标的位置放箭头，默认展开，可以单独收起，里面的页面右移一格。收起为 60px 时，分组显示图标和不超过 3 个字的短名。项目默认显示首字，同首字可分配不同的项目标志。传入 account 只显示头像入口。首页有一批对象要逐个处理时，把 QueuePage 作为直接内容。被嵌入的页面单独放进正文，会占满外层的正文区域。用 iframe 时再给外层传 flush，两边的完整代码见 docs/03 的「用 iframe 承载别的系统」。",
+      "avoid": "不要在外框里再套一个完整外框，被嵌入的页面用 embedded 去掉导航和顶栏。不要另画展开按钮、常驻身份行和第二层分栏。不要把第一级分组画成一行入口。",
       "props": [
         [
           "workspace / navigation",
-          "string / readonly item[]",
-          "工作区及主导航的地址、名称与图标"
+          "string / readonly NavigationItem[]",
+          "工作区名称与主导航。页面写 href，分组写 children，只含数据，可以放进单独的配置文件"
+        ],
+        [
+          "currentHref",
+          "string",
+          "当前页面的地址。所在分组默认展开，详情页标出所属的列表页"
+        ],
+        [
+          "embedded",
+          "boolean",
+          "页面嵌在别的系统里时只显示正文，在首次渲染前确定"
+        ],
+        [
+          "flush",
+          "boolean",
+          "用 iframe 承载别的系统时，让它铺满顶栏下方的区域，在里面滚动"
         ],
         [
           "account / project",
@@ -5240,7 +5323,17 @@
         "工作台",
         "顶栏",
         "应用壳层",
-        "页面布局"
+        "页面布局",
+        "导航分组",
+        "二级导航",
+        "多级菜单",
+        "子菜单",
+        "导航配置",
+        "内嵌",
+        "嵌入",
+        "无导航",
+        "iframe",
+        "微前端"
       ],
       "composeWith": [
         "KijunMark",
@@ -5249,6 +5342,58 @@
         "ResizeHandle",
         "Menu",
         "IconButton"
+      ]
+    },
+    {
+      "name": "NavigationPreview",
+      "title": "导航预览",
+      "category": "Kijun 专用",
+      "kind": "react",
+      "scene": "admin",
+      "purpose": "在配置导航的页面里，画出一份导航收起和展开时的样子。",
+      "anatomy": [
+        "收起的图标栏",
+        "展开的侧栏"
+      ],
+      "states": [
+        "默认",
+        "按身份核对"
+      ],
+      "keyboard": "它是一张图，Tab 会跳过。读屏读出名称，再依次读出分组和页面。",
+      "guidance": "传入与 AppShell 相同的 navigation 和 currentHref，样子与真正的侧栏一致。先按要核对的身份写好 hidden，label 写明这是谁看到的导航。",
+      "avoid": "不要用它代替主导航，里面的入口不能点击。不要另画一个侧栏来做预览。",
+      "props": [
+        [
+          "label",
+          "string",
+          "说明这是谁看到的导航"
+        ],
+        [
+          "navigation",
+          "readonly NavigationItem[]",
+          "与 AppShell 相同的导航数据"
+        ],
+        [
+          "currentHref",
+          "string",
+          "按这个地址标出当前页"
+        ]
+      ],
+      "tokens": [
+        "--ah-rail-width",
+        "--ah-bg-rail",
+        "--ah-bg-tint",
+        "--ah-radius-panel"
+      ],
+      "aliases": [
+        "菜单预览",
+        "侧栏预览",
+        "导航配置"
+      ],
+      "composeWith": [
+        "AppShell",
+        "Card",
+        "ChangeSummary"
       ]
     },
     {
@@ -5713,7 +5858,7 @@
         [
           "context / children",
           "ReactNode",
-          "辅助内容和必要正文。辅助列自带 14px 边距"
+          "辅助内容和必要正文。辅助列自带 14px 边距，正文较长时留在视野内"
         ]
       ],
       "tokens": [
@@ -6525,6 +6670,129 @@
       ]
     },
     {
+      "name": "PortalHome",
+      "title": "门户首页",
+      "category": "高级组合",
+      "kind": "pattern",
+      "storyId": "compose--portal-home",
+      "scene": "home",
+      "purpose": "每个系统一张卡片，写明用途、入口和待我处理的事项，从首页直接进入要去的页面。",
+      "anatomy": [
+        "主导航",
+        "搜索页面",
+        "系统名称与用途",
+        "系统入口",
+        "待我处理"
+      ],
+      "states": [
+        "首页",
+        "待办没有取到",
+        "恢复",
+        "没有待办",
+        "没有权限的入口隐藏",
+        "待办所在的列表"
+      ],
+      "keyboard": "⌘K 打开页面搜索。Tab 依次经过入口、全部事项、待办和重试。重试成功后焦点停在原处。换页后焦点移到页面标题。其他系统的入口在新标签页打开。",
+      "guidance": "侧栏、卡片和搜索读同一份数据，入口只维护一次。只有一个入口的系统不建分组。每张卡片只列最急的一项待办，点击后打开它所在的列表并选中它，其余从「全部 2 项」进入。没有待办的卡片不显示这一栏。取不到待办时保留入口，在原处重试。",
+      "avoid": "有一批对象要逐个处理时用 QueuePage，只看整体情况时用概览页。",
+      "tokens": [
+        "--ah-space-16",
+        "--ah-text-primary",
+        "--ah-border-default",
+        "--ah-focus-ring"
+      ],
+      "composeWith": [
+        "AppShell",
+        "PageHeader",
+        "Grid",
+        "Card",
+        "Link",
+        "RecordList",
+        "RecordBrowser",
+        "Descriptions",
+        "EmptyState",
+        "Badge",
+        "Status",
+        "Dialog",
+        "CommandSearch"
+      ],
+      "aliases": [
+        "门户",
+        "首页",
+        "系统入口",
+        "导航页",
+        "Portal"
+      ],
+      "additionalStories": [
+        "compose--portal-home-failed"
+      ]
+    },
+    {
+      "name": "NavigationSettings",
+      "title": "导航配置",
+      "category": "高级组合",
+      "kind": "pattern",
+      "storyId": "compose--navigation-settings",
+      "scene": "admin",
+      "purpose": "管理员在一处调整主导航的分组、顺序、地址、图标和可见范围，核对改动后整份保存。",
+      "anatomy": [
+        "管理后台外框",
+        "全部入口",
+        "成员看到的导航",
+        "入口设置",
+        "变更预览",
+        "整份保存"
+      ],
+      "states": [
+        "未修改",
+        "有未保存的修改",
+        "需修改",
+        "放弃修改",
+        "删除确认",
+        "已保存",
+        "窄屏"
+      ],
+      "keyboard": "在全部入口中用方向键移动，Enter 选择。打开、新增或删除入口后，焦点移到页面标题。保存被拦下时，焦点回到出错的字段。",
+      "guidance": "每个入口存一行，用 parent 记录所属分组，读取时拼成 AppShell 的 navigation。先列出全部入口和普通成员看到的导航，选择一个入口后进入编辑页。旁边用 NavigationPreview 预览结果，并逐项列出还没保存的修改。保存的是整份导航，放弃前列出会丢掉的修改。",
+      "avoid": "可见范围只决定显示什么，服务端仍要校验权限。不要让每个入口各自保存。",
+      "tokens": [
+        "--ah-space-16",
+        "--ah-text-primary",
+        "--ah-border-default",
+        "--ah-focus-ring"
+      ],
+      "composeWith": [
+        "AppShell",
+        "PageHeader",
+        "DetailLayout",
+        "FormPreviewLayout",
+        "Tree",
+        "NavigationPreview",
+        "Card",
+        "ChangeSummary",
+        "Descriptions",
+        "Field",
+        "SelectField",
+        "Radio",
+        "Popconfirm",
+        "Dialog",
+        "Message",
+        "Badge",
+        "Status",
+        "IconButton",
+        "EmptyState"
+      ],
+      "aliases": [
+        "菜单管理",
+        "菜单配置",
+        "导航管理",
+        "菜单权限"
+      ],
+      "additionalStories": [
+        "compose--navigation-entry"
+      ]
+    },
+    {
       "name": "BulkActionBar",
       "title": "批量操作",
       "category": "扩展约定",
@@ -7187,6 +7455,7 @@
   "pageContracts": {
     "frames": {
       "app": "AppShell",
+      "embedded": "AppShell",
       "hosted": null,
       "standalone": null
     },
@@ -7197,6 +7466,7 @@
       "detail": "DetailLayout",
       "formPreview": "FormPreviewLayout",
       "review": "ReviewLayout",
+      "portal": null,
       "custom": null
     },
     "sizes": {
@@ -7236,12 +7506,18 @@
       "wordmark": "[data-kijun-region=\"rail\"] [data-kijun-logo=\"wordmark\"]",
       "drawer": "dialog[open]:has([data-kijun-region=\"rail\"])"
     },
+    "examples": {
+      "portal": [
+        "compose--portal-home"
+      ]
+    },
     "rules": {
       "app-frame": {
         "component": "AppShell",
+        "frame": "app",
         "check": "source+browser",
         "expect": "完整应用只挂载一次外框，桌面导航轨、顶栏和窄屏抽屉分别适配。",
-        "fix": "在路由根使用 AppShell，嵌入内容复用宿主。",
+        "fix": "在路由根使用 AppShell。嵌在其他系统里的页面登记为 embedded，并给 AppShell 传 embedded。",
         "stories": [
           "kijun-appshell--default",
           "kijun-appshell--expanded"
@@ -7249,12 +7525,24 @@
       },
       "app-toggle": {
         "component": "AppShell",
+        "frame": "app",
         "check": "source+browser",
         "expect": "展开入口是顶栏首个操作，收起入口与字标同行。调整宽度后检查两侧内边距和焦点。",
         "fix": "移除自行定位的展开收起入口，交给 AppShell。",
         "stories": [
           "kijun-appshell--default",
           "kijun-appshell--expanded"
+        ]
+      },
+      "embedded-frame": {
+        "component": "AppShell",
+        "frame": "embedded",
+        "check": "source+browser",
+        "expect": "内嵌页面只有正文，没有导航轨、顶栏和账户。正文占满可用宽度，并且只有一个主区域。",
+        "fix": "首次渲染前按明确的地址参数给 AppShell 传 embedded，导航、账户和通知由外层系统提供。",
+        "stories": [
+          "kijun-appshell--embedded",
+          "kijun-appshell--hosting"
         ]
       },
       "account-menu": {

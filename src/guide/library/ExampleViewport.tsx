@@ -7,11 +7,11 @@ import { useGuide } from '../data'
 export function ExampleViewport({
   children,
   title,
-  queueOnly,
+  queueOnly = false,
 }: {
   children: ReactNode
   title: string
-  queueOnly: boolean
+  queueOnly?: boolean
 }) {
   const host = useRef<HTMLDivElement>(null)
   const frame = useRef<HTMLIFrameElement>(null)
@@ -27,17 +27,25 @@ export function ExampleViewport({
     doc.body.className = 'g-preview-body'
     // Include the actual installed rules in the standalone file, static build
     // and Vite preview without a second component bundle or external request.
-    const rules = doc.createElement('style')
-    rules.textContent =
-      Array.from(parent.styleSheets, (sheet) => {
-        try {
-          return Array.from(sheet.cssRules, (rule) => rule.cssText).join('\n')
-        } catch {
-          return ''
-        }
-      }).join('\n') +
-      '\nhtml,body{margin:0;padding:0;background:var(--ah-bg-canvas);color:var(--ah-text-primary)} body{font:var(--ah-type-body)/var(--ah-line-body) var(--ah-font-sans)}'
-    doc.head.append(rules)
+    // Copy their source. A rule read back from the browser has lost every shorthand
+    // that uses a variable and is followed by one of its longhands.
+    const sheets = Array.from(parent.styleSheets, (sheet) => {
+      if (sheet.href) {
+        const link = doc.createElement('link')
+        link.rel = 'stylesheet'
+        link.href = sheet.href
+        return link
+      }
+      const style = doc.createElement('style')
+      style.textContent =
+        sheet.ownerNode?.textContent || Array.from(sheet.cssRules, (rule) => rule.cssText).join('\n')
+      return style
+    })
+    // The site sets a smaller root size for itself. An application keeps the browser's.
+    const page = doc.createElement('style')
+    page.textContent =
+      'html,body{margin:0;padding:0;background:var(--ah-bg-canvas);color:var(--ah-text-primary)} html{font-size:initial} body{font:var(--ah-type-body)/var(--ah-line-body) var(--ah-font-sans)}'
+    doc.head.append(...sheets, page)
     const mount = doc.createElement('div')
     doc.body.append(mount)
     const resize = () => {
@@ -68,12 +76,20 @@ export function ExampleViewport({
     })
     observer.observe(wrap)
     resize()
-    show(mount)
+    // Show the example once its styles are in place. Only a built Storybook has to load them.
+    const links = sheets.filter((sheet) => sheet.localName === 'link')
+    let open = true
+    const ready = () => open && show(mount)
+    if (links.length)
+      void Promise.all(links.map((link) => new Promise((done) => (link.onload = link.onerror = done)))).then(
+        ready,
+      )
+    else ready()
     return () => {
+      open = false
       observer.disconnect()
       if (next !== undefined) view.cancelAnimationFrame(next)
-      rules.remove()
-      mount.remove()
+      for (const node of [...sheets, page, mount]) node.remove()
     }
   }, [queueOnly, title])
   useLayoutEffect(() => {

@@ -80,8 +80,13 @@ export function interaction({ key, node, props, values, meta, imports, api, flag
   if (key === 'AppShell' && !spread) {
     if (defined('drawerOpen') && noHandler('onDrawerChange'))
       flag(node, 'interaction-handler', '受控 AppShell 需要 onDrawerChange')
-    if (values.get('navigation')?.type === 'ArrayExpression' && !values.get('navigation').elements.length)
-      flag(node, 'app-frame', 'AppShell 需要实际的导航目的地')
+    // An embedded page never shows its navigation, so it may be empty there.
+    if (
+      (!props.has('embedded') || get('embedded') === false) &&
+      values.get('navigation')?.type === 'ArrayExpression' &&
+      !values.get('navigation').elements.length
+    )
+      flag(node, 'app-frame', 'AppShell 需要实际的导航目的地。页面嵌在其他系统里时传 embedded')
     if (!children.length && missing('children')) flag(node, 'app-frame', '请将页面内容放入 AppShell')
   }
   if (

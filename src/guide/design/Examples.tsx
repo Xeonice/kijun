@@ -2,6 +2,10 @@ import { SyntaxCode } from '../SyntaxCode'
 import FilteredApproval from '../../../.storybook/generated/playground/kijun-splitview--filtered-approval'
 import ReceiptRecovery from '../../../.storybook/generated/playground/kijun-dialog--receipt-recovery'
 import DrawerNavigation from '../../../.storybook/generated/playground/kijun-drawer--navigation'
+import NavigationStates from '../../../.storybook/generated/playground/kijun-navigationpreview--default'
+import AppShellNested from '../../../.storybook/generated/playground/kijun-appshell--nested'
+import AppShellHosting from '../../../.storybook/generated/playground/kijun-appshell--hosting'
+import { NavigationSettings, PortalHome } from '../../../.storybook/generated/playground/compositions'
 import { useId, useState } from 'react'
 import {
   Icon,
@@ -18,6 +22,7 @@ import {
 import { projects, tasks } from '../../workbench/data'
 import { historyFor } from '../../workbench/history'
 import { tokens } from '../data'
+import { ExampleViewport } from '../library/ExampleViewport'
 
 function Choose({
   label,
@@ -458,6 +463,32 @@ function Diagram({ name }: { name: string }) {
       return <ReceiptRecovery />
     case 'kijun-drawer--navigation':
       return <DrawerNavigation />
+    case 'kijun-appshell--nested':
+      return (
+        <ExampleViewport title="多级导航">
+          <AppShellNested />
+        </ExampleViewport>
+      )
+    case 'kijun-navigationpreview--default':
+      return <NavigationStates />
+    case 'compose--navigation-settings':
+      return (
+        <ExampleViewport title="导航配置">
+          <NavigationSettings />
+        </ExampleViewport>
+      )
+    case 'kijun-appshell--hosting':
+      return (
+        <ExampleViewport title="外层提供导航">
+          <AppShellHosting />
+        </ExampleViewport>
+      )
+    case 'compose--portal-home':
+      return (
+        <ExampleViewport title="门户首页">
+          <PortalHome />
+        </ExampleViewport>
+      )
     case 'palette':
       return <Palette />
     case 'motion':

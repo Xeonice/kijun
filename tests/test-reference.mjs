@@ -74,6 +74,28 @@ test('every component has a reference page and real, portable examples with type
   assert.equal(publicItems.flatMap((c) => c.storyIds).length, Object.keys(examples).length)
 })
 
+test('props that take structured data also quote the fields to fill in', () => {
+  const shell = lookupDesign(index, 'show', 'AppShell')
+  assert.match(shell.api.find((prop) => prop.name === 'navigation').type, /NavigationItem/)
+  const types = new Map(shell.types.map((type) => [type.name, type.definition]))
+  // A named type can point to further types. Follow them all, or an Agent has to guess the inner fields.
+  for (const [name, fields] of [
+    ['NavigationLink', ['href', 'label', 'current', 'external', 'hidden']],
+    ['NavigationGroup', ['label', 'icon', 'children', 'hidden']],
+    ['NavigationSubgroup', ['label', 'children']],
+  ])
+    for (const field of fields) assert.match(types.get(name), new RegExp('\\b' + field + '\\??:'), name)
+  assert.ok(types.has('NavigationItem'))
+
+  for (const item of publicItems)
+    for (const { name, definition } of item.types ?? []) {
+      assert.match(definition, new RegExp('^(?:type|interface) ' + name + '\\b'), item.name)
+      // Other components keep their own reference page.
+      assert.doesNotMatch(name, /Props$/, item.name)
+    }
+  assert.equal(lookupDesign(index, 'show', 'KijunMark').types, undefined)
+})
+
 test('changed arguments stay literal text in snippets, including TSX metacharacters', async () => {
   const example = examples['kijun-button--default']
   const changed = exampleCode(example, {

@@ -4,7 +4,7 @@
 
 ## 覆盖范围
 
-对照 [Ant Design 6.7.4 组件总览](https://ant.design/components/overview-cn/)的 73 个基础条目和 6 个高级组合。按主要用途归类，已有 12 个对应组件，本次增加 59 个常用组件、1 个列表迁移组件和 1 组 TypeScript 工具。再加上 23 个 Kijun 专用组件，包内共有 95 个 React 导出。高级组合在项目中装配，单独计入业务模式。
+对照 [Ant Design 6.7.4 组件总览](https://ant.design/components/overview-cn/)的 73 个基础条目和 6 个高级组合。按主要用途归类，已有 12 个对应组件，本次增加 59 个常用组件、1 个列表迁移组件和 1 组 TypeScript 工具。再加上 24 个 Kijun 专用组件，包内共有 96 个 React 导出。高级组合在项目中装配，单独计入业务模式。3.6 版另外增加门户首页和导航配置两个组合，它们没有对应的 Ant 条目。
 
 ### 1.2 到 1.3 的变化
 
@@ -171,6 +171,8 @@ type ButtonStyle = GetProp<typeof Button, 'variant'>
 | ProDescriptions | [资源详情](https://kijun.douglasdong.com/bundle/preview/spec.html#/patterns/ResourceDetails) | Card、Descriptions、Status、Collapse、Timeline | 分开标识实时状态和历史快照，证据按时间顺序展示。 |
 | ProList | [产物清单](https://kijun.douglasdong.com/bundle/preview/spec.html#/patterns/ArtifactList) | SegmentedControl、RecordList、Drawer、Button、Descriptions | 资源摘要提供稳定标识，查看详情后返回同一范围。 |
 | EditableProTable | [行内编辑](https://kijun.douglasdong.com/bundle/preview/spec.html#/patterns/EditableTable) | DataTable、InputNumber、Button、Space、Message | 每次只编辑一行，提交前提示上限，取消后清理未保存的输入。 |
+| 门户 | [门户首页](https://kijun.douglasdong.com/bundle/preview/spec.html#/patterns/PortalHome) | AppShell、PageHeader、Card、Link、RecordList、CommandSearch | 侧栏、卡片和搜索读同一份数据。一个系统取不到待办时，保留入口并在原处重试。 |
+| 菜单管理 | [导航配置](https://kijun.douglasdong.com/bundle/preview/spec.html#/patterns/NavigationSettings) | AppShell、Tree、NavigationPreview、DetailLayout、FormPreviewLayout、ChangeSummary | 先看全部入口和成员看到的导航，再编辑一个入口。旁边预览结果并列出改动，保存的是整份导航，写错时回到出错的字段。 |
 
 ## Kijun 专用
 
@@ -181,6 +183,8 @@ type ButtonStyle = GetProp<typeof Button, 'variant'>
 | [CommandSearch](https://kijun.douglasdong.com/bundle/preview/spec.html#/components/CommandSearch) | 查询结果直接定位对象。AutoComplete 用于完成输入值 |
 | [ResizeHandle](https://kijun.douglasdong.com/bundle/preview/spec.html#/components/ResizeHandle) | 独立侧栏调节宽度。Splitter 负责两侧面板一起布局 |
 | [ChartCursor](https://kijun.douglasdong.com/bundle/preview/spec.html#/components/ChartCursor) | 共用键盘、指针和读屏位置。业务提供刻度、样本和单位 |
+
+3.6 新增 [NavigationPreview](https://kijun.douglasdong.com/bundle/preview/spec.html#/components/NavigationPreview)，在配置导航的页面里画出收起和展开时的样子。真正的导航由 AppShell 显示。
 
 [IconButton](https://kijun.douglasdong.com/bundle/preview/spec.html#/components/IconButton) 负责可命名图标操作，[Queue](https://kijun.douglasdong.com/bundle/preview/spec.html#/components/Queue) 与 [SplitView](https://kijun.douglasdong.com/bundle/preview/spec.html#/components/SplitView) 组成固定分栏，[Status](https://kijun.douglasdong.com/bundle/preview/spec.html#/components/Status) 表达运行状态，[CodeDiff](https://kijun.douglasdong.com/bundle/preview/spec.html#/components/CodeDiff) 呈现变更证据。[Theme](https://kijun.douglasdong.com/bundle/preview/spec.html#/components/Theme) 提供局部主题，[KijunMark](https://kijun.douglasdong.com/bundle/preview/spec.html#/components/KijunMark) 提供品牌标记。
 
