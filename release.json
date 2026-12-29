@@ -1,16 +1,16 @@
 {
-  "version": "3.5.0",
-  "source": "25679a4e3b70f80a825c84f1958d0da3fd2ae7e7",
-  "docs": "172086ef7e1dab4786cbf9097dcd6b285024cc6a",
-  "index": "https://github.com/Xeonice/kijun-docs/actions/runs/51844664839",
-  "marker": "KIJUN_RELEASE_3_5_0_1807fdf515b60d53",
+  "version": "3.6.0",
+  "source": "27c5dfcdfba9d52a1c29f336d94d0707f76882a3",
+  "docs": "3ac37eb9d9cdf1f9763b6fa17250e059df67f59f",
+  "index": "https://github.com/Xeonice/kijun-docs/actions/runs/52564079494",
+  "marker": "KIJUN_RELEASE_3_6_0_d964694e6648afbd",
   "sha256": {
-    "kijun-3.5.0.tgz": "2dd010c2837c35d5fb3d2de2e7e2ce128a982f292943d91943391579ba88e705",
-    "kijun-skill-3.5.0.zip": "30c5855b57b8adf00fe6c4b3704264dc55ca38ec923168ef14cb1e17d4662859",
-    "kijun-react-starter-3.5.0.zip": "3c675ff73f4c49af127036366964423c98ec5461ad143516ca685c11d56d78a0",
-    "kijun-context7-3.5.0.zip": "29ed11df0b202943d0457ab063f51ef7f9159ab04ea92c3dcc6b49a69b2a464c",
-    "kijun-offline-3.5.0.zip": "9430362578662f6ae1e31d8811a63648f2ac60c9f697b13570dd75859babf265",
-    "kijun-storybook-3.5.0.zip": "5100cba5d5bb8906a52e1b0994894dadd5eece550998b7fe86ab5dff80741c22",
-    "SHA256SUMS.txt": "684f56e9c208ca5b090c0cf2db3156d2f5ad0d935009ec277dafd75679fcde9e"
+    "kijun-3.6.0.tgz": "83f11e585bca09f3707fdae91efa5a5ed4071cb345a299e7832d748058f94bde",
+    "kijun-skill-3.6.0.zip": "589a1348343fea543af416f12ff87bab225c4ef98169131506f921a0c848bb4d",
+    "kijun-react-starter-3.6.0.zip": "f6e7f87d0829fa1fd2a280854cb8506f4efcba8d7d7dad9c30f37ea2fde9d82d",
+    "kijun-context7-3.6.0.zip": "2c932f97b22899745519117ecd79dc20127943cfba96d8075c205bc1cd1f03e2",
+    "kijun-offline-3.6.0.zip": "0ca59cd0ca75bbbf853366700160657371af9f8dc3959c4f1438f44bc344f175",
+    "kijun-storybook-3.6.0.zip": "89a40192dacad9ca0e76cad7b283e79b293fd54f9a137d2ac19d18a2844f629f",
+    "SHA256SUMS.txt": "c3374ae2f8650eeaa3adc5c7347251ae56820ba86d0288a625563ba4b6edfe26"
   }
 }
